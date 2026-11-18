@@ -2477,7 +2477,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             finalNewApp.hideLiveContainer = appToReplace.appInfo.hideLiveContainer
             finalNewApp.dontLoadTweakLoader = appToReplace.appInfo.dontLoadTweakLoader
             finalNewApp.doUseLCBundleId = appToReplace.appInfo.doUseLCBundleId
-            finalNewApp.fixFilePickerNew = appToReplace.appInfo.fixFilePickerNew
+            // Copied as stored, not through the property: the property would turn an
+            // app still at the default into a fixed choice (see LCAppInfo.fixFilePickerNew).
+            for key in ["fixFilePickerChoice", "fixFilePickerNew"] {
+                finalNewApp.info()?[key] = appToReplace.appInfo.info()?[key]
+            }
             finalNewApp.fixLocalNotification = appToReplace.appInfo.fixLocalNotification
             finalNewApp.spoofLocation = appToReplace.appInfo.spoofLocation
             finalNewApp.lastLaunched = appToReplace.appInfo.lastLaunched

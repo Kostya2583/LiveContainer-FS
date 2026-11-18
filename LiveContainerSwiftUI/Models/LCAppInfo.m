@@ -619,15 +619,23 @@
     [self save];
 }
 
+// Fix File Picker: the choice made in the app's settings, else on, except for an app
+// that uses the legacy fix, which keeps that one alone. The older fixFilePickerNew key
+// only counts when YES: every app updated while this fix was off by default had NO
+// written into it. TweakLoader/DocumentPicker.m applies the same rule inside the app.
 - (bool)fixFilePickerNew {
-    if(_info[@"fixFilePickerNew"] != nil) {
-        return [_info[@"fixFilePickerNew"] boolValue];
-    } else {
-        return NO;
+    if(_info[@"fixFilePickerChoice"] != nil) {
+        return [_info[@"fixFilePickerChoice"] boolValue];
     }
+    if([_info[@"fixFilePickerNew"] boolValue]) {
+        return YES;
+    }
+    return !self.doSymlinkInbox;
 }
 
 - (void)setFixFilePickerNew:(bool)fixFilePickerNew {
+    _info[@"fixFilePickerChoice"] = @(fixFilePickerNew);
+    // Kept in step for builds that read only the older key.
     _info[@"fixFilePickerNew"] = @(fixFilePickerNew);
     [self save];
 }

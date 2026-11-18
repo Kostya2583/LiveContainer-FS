@@ -60,6 +60,8 @@ class LCAppModel: ObservableObject, Hashable {
     @Published var uiDoSymlinkInbox : Bool {
         didSet {
             appInfo.doSymlinkInbox = uiDoSymlinkInbox
+            // Fix File Picker's default depends on the legacy fix.
+            uiFixFilePickerNew = appInfo.fixFilePickerNew
         }
     }
     @Published var uiUseLCBundleId : Bool {
@@ -70,7 +72,11 @@ class LCAppModel: ObservableObject, Hashable {
     
     @Published var uiFixFilePickerNew : Bool {
         didSet {
-            appInfo.fixFilePickerNew = uiFixFilePickerNew
+            // Stored only when it differs from what the app has now, so showing
+            // the default never turns it into a fixed choice.
+            if appInfo.fixFilePickerNew != uiFixFilePickerNew {
+                appInfo.fixFilePickerNew = uiFixFilePickerNew
+            }
         }
     }
     @Published var uiFixLocalNotification : Bool {
