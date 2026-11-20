@@ -565,6 +565,8 @@ static UIDeviceOrientation LCDeviceOrientationForInterface(UIInterfaceOrientatio
         NSDictionary *guestInfo = [NSDictionary dictionaryWithContentsOfFile:[bundle.bundlePath stringByAppendingPathComponent:@"LCAppInfo.plist"]];
         if([guestInfo[@"isJITNeeded"] boolValue]) {
             [LCSharedUtils startBuiltInVPNWithCompletionHandler:nil];
+            // For the VPN to be turned off again once JIT is on (FlekJITVPNWatch).
+            [NSNotificationCenter.defaultCenter postNotificationName:@"LCBuiltInJITWindowStarting" object:nil];
         }
     }
     

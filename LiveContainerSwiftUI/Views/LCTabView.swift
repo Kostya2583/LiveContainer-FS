@@ -111,6 +111,8 @@ struct LCTabView: View {
             // Mobile Data that the FlekJIT shortcut switched off for a launch
             // which never got as far as switching it back on.
             FlekMobileDataShortcut.shared.turnMobileDataBackOn()
+            // The VPN goes off once JIT is on for an app in a window.
+            FlekJITVPNWatch.shared.start()
             await verifyAccess()
         }
         .onReceive(pub) { out in

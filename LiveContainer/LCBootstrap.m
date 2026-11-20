@@ -219,6 +219,12 @@ static void LCTurnMobileDataBackOn(int attempt) {
 /// started with Mobile Data off or in Airplane Mode: where the FlekJIT
 /// shortcut switched Mobile Data off, it is switched back on, and where the
 /// user did either, on a device that is on nothing they are told.
+///
+/// FlekDeck's VPN is turned off then too, as nothing goes through it until
+/// the next app with JIT starts, which turns it on again. Not where the device
+/// is on nothing at all: a VPN cannot be turned on there, and the next app
+/// would need it already on. In a window FlekDeck sees to it
+/// (FlekJITVPNWatch), as only the app can.
 static void LCWatchForJITHelperDone(void) {
     static int token;
     NSString *name = [NSString stringWithFormat:@"com.flekdeck.jit.done.%d", getpid()];
@@ -229,6 +235,9 @@ static void LCWatchForJITHelperDone(void) {
             // In a window FlekDeck is what is in front, and does it there.
             if (!isLiveProcess) {
                 LCTurnMobileDataBackOn(0);
+                // Mobile Data is coming back, over which the VPN can be
+                // turned on again.
+                [LCSharedUtils stopBuiltInVPN];
             }
             return;
         }
@@ -242,8 +251,12 @@ static void LCWatchForJITHelperDone(void) {
             if (nw_path_uses_interface_type(path, nw_interface_type_wifi) ||
                 nw_path_uses_interface_type(path, nw_interface_type_wired) ||
                 nw_path_uses_interface_type(path, nw_interface_type_cellular)) {
+                if (!isLiveProcess) {
+                    [LCSharedUtils stopBuiltInVPN];
+                }
                 return;
             }
+            // On nothing, the VPN stays on for the next app.
             LCShowJITNotice(0);
         });
         nw_path_monitor_start(monitor);

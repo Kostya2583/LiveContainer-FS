@@ -18315,7 +18315,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stays on this device and sends nothing out. Turns on by itself when needed."
+            "value" : "Stays on this device and sends nothing out. Turns on by itself while JIT starts."
           }
         }
       }

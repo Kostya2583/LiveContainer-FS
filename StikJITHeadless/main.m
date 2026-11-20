@@ -72,6 +72,9 @@ int StikJITHeadlessMain(void) {
         // after JIT came on: from here the app needs no connection, and says
         // so where the user is waiting to switch one back on.
         notify_post([NSString stringWithFormat:@"com.flekdeck.jit.done.%d", pid].UTF8String);
+        // The same, for FlekDeck when the app is in one of its windows, as it
+        // turns its VPN off then (FlekJITVPNWatch). Ahead of "over".
+        notify_post("com.flekdeck.jit.on");
         StikJITSayOver();
         return 0;
     }

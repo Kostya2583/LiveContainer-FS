@@ -722,6 +722,9 @@ struct FlekBuiltInJITSection: View {
     ///   runs, for a report the share sheet is then opened with.
     private func checkReadiness(report: FlekJITReport? = nil) {
         readiness = .checking(Self.stepText(0, -1))
+        // The VPN is turned off again after a check that passes, as after a
+        // launch (FlekJITVPNWatch).
+        FlekJITVPNWatch.shared.began()
         Task {
             // FlekDeck's own VPN is turned on for the check as it is for a
             // launch. If it does not come up, the check says so in its own way.
@@ -754,6 +757,7 @@ struct FlekBuiltInJITSection: View {
             if found == nil, let reason = await connectionReason() {
                 readiness = .failed(reason)
                 readyAt = 0
+                FlekJITVPNWatch.shared.ended(succeeded: false)
                 if let report {
                     Self.checkQueue.async {
                         let file = report.finish(result: reason)
@@ -792,6 +796,7 @@ struct FlekBuiltInJITSection: View {
                         readiness = .ready
                         readyAt = Date().timeIntervalSince1970
                     }
+                    FlekJITVPNWatch.shared.ended(succeeded: error == nil)
                     if report != nil {
                         reportFinished(file)
                     }
