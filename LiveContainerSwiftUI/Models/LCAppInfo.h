@@ -58,6 +58,8 @@ typedef NS_ENUM(NSInteger, MultitaskSpecified){
 @property UIColor* cachedColorDark;
 @property UIImage* cachedIcon;
 @property UIImage* cachedIconDark;
+// An icon was picked for the app in the installer: one picture for every style.
+@property(readonly) bool hasCustomIcon;
 
 - (void)setBundlePath:(NSString*)newBundlePath;
 - (NSMutableDictionary*)info;

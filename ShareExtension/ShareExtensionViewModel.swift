@@ -338,7 +338,13 @@ final class ShareExtensionViewModel: ObservableObject {
     }
 
     private func iconURL(for appURL: URL) -> URL? {
-        preferredIconURL(in: appURL)
+        // An icon picked in the installer comes first, as it does in FlekDeck,
+        // which does not generate the caches below for such an app.
+        let customIconURL = appURL.appendingPathComponent("LCCustomIcon.png")
+        if FileManager.default.fileExists(atPath: customIconURL.path) {
+            return customIconURL
+        }
+        return preferredIconURL(in: appURL)
     }
 
     private func preferredIconURL(in directory: URL) -> URL? {

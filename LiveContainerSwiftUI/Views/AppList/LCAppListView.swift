@@ -2035,14 +2035,21 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     }
 
     func homeSaveIcon(_ app: LCAppModel) async {
-        guard let style = await promptForGeneratedIconStyle() else { return }
+        guard let style = await iconStyle(for: app) else { return }
         guard let img = app.appInfo.generateLiveContainerWrappedIcon(with: style) else { return }
         homeSaveIconFile = ImageDocument(uiImage: img)
         homeSaveIconExporterShow = true
     }
 
+    /// An icon picked in the installer is one picture for every style, so there
+    /// is nothing to ask.
+    private func iconStyle(for app: LCAppModel) async -> GeneratedIconStyle? {
+        if app.appInfo.hasCustomIcon { return .Light }
+        return await promptForGeneratedIconStyle()
+    }
+
     func homeCreateAppClip(_ app: LCAppModel) async {
-        guard let style = await promptForGeneratedIconStyle() else { return }
+        guard let style = await iconStyle(for: app) else { return }
         do {
             let data = try PropertyListSerialization.data(
                 fromPropertyList: app.appInfo.generateWebClipConfig(withContainerId: app.uiSelectedContainer?.folderName, iconStyle: style)!,

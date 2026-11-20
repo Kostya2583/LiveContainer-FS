@@ -198,18 +198,14 @@
     // from the bundle. It is kept under its own name rather than in the cache
     // files below, which "Clear Icon Cache" deletes — a deliberate choice must
     // survive that. The same image is used for both appearances.
-    NSString* customIconPath = [_bundlePath stringByAppendingPathComponent:@"LCCustomIcon.png"];
-    if([NSFileManager.defaultManager fileExistsAtPath:customIconPath]) {
-        CGImageRef customImageRef = loadCGImageFromURL([NSURL fileURLWithPath:customIconPath]);
-        if(customImageRef) {
-            UIImage* customIcon = [UIImage imageWithCGImage:customImageRef];
-            if(isDarkIcon) {
-                _cachedIconDark = customIcon;
-            } else {
-                _cachedIcon = customIcon;
-            }
-            return customIcon;
+    UIImage* customIcon = [self loadCustomIcon];
+    if(customIcon) {
+        if(isDarkIcon) {
+            _cachedIconDark = customIcon;
+        } else {
+            _cachedIcon = customIcon;
         }
+        return customIcon;
     }
 
     // check if icon is cached on disk
@@ -255,8 +251,59 @@
     _cachedIconDark = nil;
 }
 
+// Written by FlekInstallOverrides when an icon is picked in the installer.
+- (NSString*)customIconPath {
+    return [_bundlePath stringByAppendingPathComponent:@"LCCustomIcon.png"];
+}
+
+- (bool)hasCustomIcon {
+    return [NSFileManager.defaultManager fileExistsAtPath:[self customIconPath]];
+}
+
+// The picked icon as stored, or nil when the app has none.
+- (UIImage*)loadCustomIcon {
+    if(!self.hasCustomIcon) {
+        return nil;
+    }
+    CGImageRef imageRef = loadCGImageFromURL([NSURL fileURLWithPath:[self customIconPath]]);
+    if(!imageRef) {
+        return nil;
+    }
+    UIImage* image = [UIImage imageWithCGImage:imageRef];
+    CGImageRelease(imageRef);
+    return image;
+}
+
+// The picked icon made square for the iOS home screen the way the installer
+// previews it: scaled to fill and centred, never stretched. 180 px is a home
+// screen icon on a 3x iPhone, the most any device draws one at.
+- (UIImage*)homeScreenCustomIcon {
+    UIImage* image = [self loadCustomIcon];
+    if(!image || image.size.width <= 0 || image.size.height <= 0) {
+        return nil;
+    }
+    CGFloat side = 180;
+    CGFloat ratio = MAX(side / image.size.width, side / image.size.height);
+    CGSize drawSize = CGSizeMake(image.size.width * ratio, image.size.height * ratio);
+    CGRect drawRect = CGRectMake((side - drawSize.width) / 2, (side - drawSize.height) / 2, drawSize.width, drawSize.height);
+
+    UIGraphicsImageRendererFormat* format = [UIGraphicsImageRendererFormat preferredFormat];
+    format.scale = 1;
+    format.opaque = NO;
+    format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
+    UIGraphicsImageRenderer* renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side, side) format:format];
+    return [renderer imageWithActions:^(UIGraphicsImageRendererContext* context) {
+        [image drawInRect:drawRect];
+    }];
+}
+
 - (UIImage *)generateLiveContainerWrappedIconWithStyle:(GeneratedIconStyle)style {
-    UIImage* icon = [UIImage generateIconForBundleURL:[NSURL fileURLWithPath:_bundlePath] style:style hasBorder:NO];
+    // A picked icon stands in for the app's own here as well, or the App Clip
+    // and Save App Icon would bring back the icon the user replaced.
+    UIImage* icon = [self homeScreenCustomIcon];
+    if(!icon) {
+        icon = [UIImage generateIconForBundleURL:[NSURL fileURLWithPath:_bundlePath] style:style hasBorder:NO];
+    }
     if (![NSUserDefaults.standardUserDefaults boolForKey:@"LCFrameShortcutIcons"]) {
         return icon;
     }
