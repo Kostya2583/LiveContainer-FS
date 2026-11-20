@@ -2407,6 +2407,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 try fm.moveItem(at: outputFolder, to: replacedBundleBackup!)
             }
         }
+        // An update keeps the icon and name chosen for the copy it replaces,
+        // unless this install chose its own.
+        FlekInstallOverrides.keepCustomisation(item.overrides, of: appToReplace?.appInfo,
+                                               oldBundleAt: replacedBundleBackup, in: newAppInfo)
         // Move it!
         do {
             try fm.moveItem(at: appFolderPath, to: outputFolder)

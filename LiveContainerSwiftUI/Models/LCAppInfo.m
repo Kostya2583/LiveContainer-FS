@@ -109,6 +109,21 @@
     }
 }
 
+// Info.plist holds the name itself. This records that it was typed rather than
+// the app's or the listing's, which an update has no other way to tell.
+- (NSString*)customDisplayName {
+    return _info[@"LCCustomDisplayName"];
+}
+
+- (void)setCustomDisplayName:(NSString*)customDisplayName {
+    if(customDisplayName.length > 0) {
+        _info[@"LCCustomDisplayName"] = customDisplayName;
+    } else {
+        [_info removeObjectForKey:@"LCCustomDisplayName"];
+    }
+    [self save];
+}
+
 - (NSString*)version {
     NSString* version = _infoPlist[@"CFBundleShortVersionString"];
     if (!version) {

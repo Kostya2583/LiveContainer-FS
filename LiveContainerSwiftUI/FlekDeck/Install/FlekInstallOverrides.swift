@@ -19,9 +19,22 @@ struct FlekInstallOverrides: Equatable {
     /// A copy owned by us — the file the picker hands over is security-scoped
     /// and may be gone by the time the install actually runs.
     var iconFileURL: URL?
+    /// The listing's name, which the app page starts the name field with.
+    var listingName: String?
 
     var isEmpty: Bool {
         displayName == nil && bundleID == nil && iconFileURL == nil
+    }
+
+    /// The name typed on the app's page. One still equal to the listing's was
+    /// left as the page filled it in, so it is no choice of the user's.
+    var chosenName: String? {
+        guard let name = displayName?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty,
+              name != listingName?.trimmingCharacters(in: .whitespacesAndNewlines) else {
+            return nil
+        }
+        return name
     }
 
     /// Icon written next to the bundle's generated caches.
@@ -79,22 +92,54 @@ struct FlekInstallOverrides: Equatable {
     /// records the original for LiveContainer.
     func applyNameAndIcon(toBundleAt bundleURL: URL) {
         if let displayName, !displayName.isEmpty {
-            let plistURL = bundleURL.appendingPathComponent("Info.plist")
-            if let plist = NSMutableDictionary(contentsOf: plistURL) {
-                plist["CFBundleDisplayName"] = displayName
-                plist["CFBundleName"] = displayName
-                // Written binary, matching how LiveContainer rewrites this file
-                // elsewhere.
-                if let data = try? PropertyListSerialization.data(
-                    fromPropertyList: plist, format: .binary, options: 0) {
-                    try? data.write(to: plistURL)
-                }
-            }
+            Self.writeDisplayName(displayName, toBundleAt: bundleURL)
         }
 
         if let iconFileURL, let data = try? Data(contentsOf: iconFileURL) {
             let destination = bundleURL.appendingPathComponent(Self.customIconFileName)
             try? data.write(to: destination)
+        }
+    }
+
+    private static func writeDisplayName(_ name: String, toBundleAt bundleURL: URL) {
+        let plistURL = bundleURL.appendingPathComponent("Info.plist")
+        guard let plist = NSMutableDictionary(contentsOf: plistURL) else { return }
+        plist["CFBundleDisplayName"] = name
+        plist["CFBundleName"] = name
+        // Written binary, matching how LiveContainer rewrites this file
+        // elsewhere.
+        if let data = try? PropertyListSerialization.data(
+            fromPropertyList: plist, format: .binary, options: 0) {
+            try? data.write(to: plistURL)
+        }
+    }
+
+    /// An update over an older copy of an app keeps the icon and name chosen
+    /// for that copy, unless this install chose its own, and records the name
+    /// for the update after it. Copies installed before names were recorded
+    /// keep only their icon.
+    ///
+    /// Runs on the new bundle before it moves into place, while the old one is
+    /// still parked at `oldBundleURL`: the `LCAppInfo` made for the installed
+    /// bundle reads Info.plist once, so the name has to be there by then.
+    static func keepCustomisation(_ overrides: FlekInstallOverrides?,
+                                  of oldApp: LCAppInfo?, oldBundleAt oldBundleURL: URL?,
+                                  in newApp: LCAppInfo) {
+        guard let bundlePath = newApp.bundlePath() else { return }
+        let bundleURL = URL(fileURLWithPath: bundlePath)
+
+        // A chosen name is already in Info.plist (applyNameAndIcon).
+        if let chosen = overrides?.chosenName {
+            newApp.customDisplayName = chosen
+        } else if let kept = oldApp?.customDisplayName, !kept.isEmpty {
+            writeDisplayName(kept, toBundleAt: bundleURL)
+            newApp.customDisplayName = kept
+        }
+
+        let iconURL = bundleURL.appendingPathComponent(customIconFileName)
+        if let oldBundleURL, !FileManager.default.fileExists(atPath: iconURL.path),
+           let data = try? Data(contentsOf: oldBundleURL.appendingPathComponent(customIconFileName)) {
+            try? data.write(to: iconURL)
         }
     }
 

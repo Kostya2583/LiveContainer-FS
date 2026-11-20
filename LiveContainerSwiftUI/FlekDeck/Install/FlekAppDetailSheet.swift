@@ -255,6 +255,7 @@ struct FlekAppDetailSheet: View {
             if !didSeedOverrides {
                 didSeedOverrides = true
                 overrides.displayName = app.app_name
+                overrides.listingName = app.app_name
             }
             guard isFlekstore else {
                 model.useListingDescription(app.app_short_description)
