@@ -315,6 +315,9 @@ static NSString *enableJITWithStikJIT(NSString *docPath) {
     // when one was just asked for and that an unanswered first try is no failure.
     NSDate *vpnRequested = [NSUserDefaults.lcSharedDefaults objectForKey:@"LCBuiltInVPNStartRequested"];
     BOOL waitForVPN = [vpnRequested isKindOfClass:NSDate.class] && fabs(vpnRequested.timeIntervalSinceNow) < 20;
+    // The device's pairing service is not always on StikJIT's 49152: the app
+    // finds it before the launch (FlekJITPort) and keeps where.
+    NSInteger port = [NSUserDefaults.lcSharedDefaults integerForKey:@"LCBuiltInJITPort"];
 
     NSExtensionItem *item = [NSExtensionItem new];
     item.userInfo = @{
@@ -324,6 +327,7 @@ static NSString *enableJITWithStikJIT(NSString *docPath) {
         @"sandboxExtension": sandboxExtension,
         @"script": guestAppInfo[@"jitLaunchScriptJs"] ?: @"",
         @"waitForVPN": @(waitForVPN),
+        @"port": @(port),
         @"pid": @(getpid())
     };
     LCWatchForJITHelperDone();

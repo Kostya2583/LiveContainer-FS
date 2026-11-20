@@ -18221,6 +18221,17 @@
         }
       }
     },
+    "lc.flek.jit.step.findingPort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for this iPhone’s JIT service…"
+          }
+        }
+      }
+    },
     "lc.flek.jit.step.mounting %lld" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -98,29 +98,26 @@ enum FlekBuiltInJIT {
         return record[madeOnDeviceKey] as? Bool == true
     }
 
-    /// Whether anything answers at the address a VPN gives this device, which
-    /// is the only way to tell that LocalDevVPN is connected: another app's VPN
-    /// cannot be asked about.
-    static func isDeviceReachable(within timeout: TimeInterval = 0.7) async -> Bool {
-        await withCheckedContinuation { continuation in
-            let connection = NWConnection(host: "10.7.0.1", port: 49152, using: .tcp)
-            let answer = OneAnswer<Bool> { isReachable in
-                connection.cancel()
-                continuation.resume(returning: isReachable)
-            }
-            connection.stateUpdateHandler = { state in
-                switch state {
-                case .ready: answer.give(true)
-                case .failed, .cancelled: answer.give(false)
-                default: break
-                }
-            }
-            let queue = DispatchQueue.global(qos: .userInitiated)
-            connection.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + timeout) {
-                answer.give(false)
-            }
+    /// Whether this device's pairing service answers through the VPN, on the
+    /// port it was last found on or on 49152, which is also the only way to
+    /// tell that LocalDevVPN is connected: another app's VPN cannot be asked
+    /// about. Quick; a service that has moved is found by
+    /// `FlekJITPort.search`.
+    static func isDeviceReachable() async -> Bool {
+        await FlekJITPort.find(search: false) != nil
+    }
+
+    /// Whether the pairing service answers, wherever it is: where it has
+    /// moved off its port, that takes the search, which is only worth it
+    /// where JIT can be started at all, not over mobile data.
+    static func findMovedService() async -> Bool {
+        if await isDeviceReachable() {
+            return true
         }
+        guard await connection() != .mobileData else {
+            return false
+        }
+        return await FlekJITPort.search() != nil
     }
 
     /// What the device is connected through, which decides whether JIT can be
@@ -347,18 +344,22 @@ enum FlekJITSetup {
                 // With the VPN up the device still does not answer over mobile
                 // data, and a launch would end in the helper's timeout, which
                 // asks about the VPN. The VPN is left on, so that Airplane
-                // Mode is all that is still needed. Not answering for another
-                // reason is left to the launch, as it was.
-                if !(await FlekBuiltInJIT.isDeviceReachable()), await FlekBuiltInJIT.connection() == .mobileData {
-                    var notReady = connectionNotReady("lc.flek.jit.notReady.mobileData")
-                    notReady.isOverMobileData = true
-                    throw notReady
+                // Mode is all that is still needed. Anywhere else the service
+                // may have moved off its port, and is looked for; one that
+                // still is not found is left to the launch, as it was.
+                if !(await FlekBuiltInJIT.isDeviceReachable()) {
+                    if await FlekBuiltInJIT.connection() == .mobileData {
+                        var notReady = connectionNotReady("lc.flek.jit.notReady.mobileData")
+                        notReady.isOverMobileData = true
+                        throw notReady
+                    }
+                    _ = await FlekJITPort.search()
                 }
                 return
             }
         }
         // No VPN of FlekDeck's own, which leaves LocalDevVPN.
-        if !(await FlekBuiltInJIT.isDeviceReachable()) {
+        if !(await FlekBuiltInJIT.findMovedService()) {
             if FlekLoopbackVPN.isAvailable {
                 throw NotReady(message: "lc.flek.jit.notReady.setUp".loc)
             }

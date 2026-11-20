@@ -22,7 +22,7 @@
 
 // Implemented in StikJITHeadless.framework, which is loaded on demand.
 @interface StikJITPreflight : NSObject
-+ (NSError *)prepareDeviceWithPairingFile:(NSURL *)pairingFile ddiPath:(NSURL *)ddiPath timeout:(NSTimeInterval)timeout progress:(void (^)(NSInteger stage, double fraction))progress;
++ (NSError *)prepareDeviceWithPairingFile:(NSURL *)pairingFile ddiPath:(NSURL *)ddiPath timeout:(NSTimeInterval)timeout port:(NSInteger)port progress:(void (^)(NSInteger stage, double fraction))progress;
 + (NSError *)resetCachedDDIAt:(NSURL *)ddiPath;
 @end
 
@@ -302,9 +302,12 @@
         return self.builtInJITUnavailableError;
     }
     NSURL *folder = self.builtInJITFolder;
+    // Where the device's pairing service was last found (FlekJITPort).
+    NSInteger port = [[[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]] integerForKey:@"LCBuiltInJITPort"];
     return [preflightClass prepareDeviceWithPairingFile:[folder URLByAppendingPathComponent:@"ALTPairingFile.mobiledevicepairing"]
                                                 ddiPath:[folder URLByAppendingPathComponent:@"DMG"]
                                                 timeout:2
+                                                   port:port
                                                progress:progress ?: ^(NSInteger stage, double fraction) {}];
 }
 

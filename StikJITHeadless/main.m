@@ -17,7 +17,7 @@
 @end
 
 @interface StikJITWrapper : NSObject
-+ (NSString *)enableJITWith:(int)pid timeout:(NSTimeInterval)timeout pairingFile:(NSURL *)pairing ddiPath:(NSURL *)ddi scriptJs:(NSString *)script;
++ (NSString *)enableJITWith:(int)pid timeout:(NSTimeInterval)timeout port:(NSInteger)port pairingFile:(NSURL *)pairing ddiPath:(NSURL *)ddi scriptJs:(NSString *)script;
 @end
 
 /// Tells FlekDeck that this is done with its connection, JIT on or not: with
@@ -58,11 +58,14 @@ int StikJITHeadlessMain(void) {
     
     pid_t pid = [appInfo[@"pid"] unsignedIntValue];
     NSString *scriptJs = appInfo[@"script"];
-    NSString *error = [StikJITWrapper enableJITWith:pid timeout:0.2 pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
+    // Where the device's pairing service was found before the launch; 0 for a
+    // launch from an older FlekDeck, which StikJIT takes as its own 49152.
+    NSInteger port = [appInfo[@"port"] integerValue];
+    NSString *error = [StikJITWrapper enableJITWith:pid timeout:0.2 port:port pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
     // FlekDeck's own VPN is turned on as the guest launches and takes a moment
     // to come up, during which the device does not answer.
     for (int attempt = 0; attempt < 12 && [appInfo[@"waitForVPN"] boolValue] && [error containsString:@"Timed out connecting to"]; attempt++) {
-        error = [StikJITWrapper enableJITWith:pid timeout:0.5 pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
+        error = [StikJITWrapper enableJITWith:pid timeout:0.5 port:port pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
     }
     if (error.length < 1) {
         // The debugger has let go of the app, which with TXM is some time

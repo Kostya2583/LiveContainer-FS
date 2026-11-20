@@ -733,12 +733,25 @@ struct FlekBuiltInJITSection: View {
                     report?.note("VPN did not turn on: \(error.localizedDescription)")
                 }
             }
+            // The device's pairing service, on the port it was last found on
+            // or on 49152, and where it is on neither, wherever it has moved
+            // to (FlekJITPort): over mobile data it is not looked for, as it
+            // would not answer anywhere.
+            var found = await FlekJITPort.find(search: false)
+            if found == nil, await FlekBuiltInJIT.connection() != .mobileData {
+                found = await FlekJITPort.search {
+                    readiness = .checking("lc.flek.jit.step.findingPort".loc)
+                }
+            }
+            if let found {
+                report?.note("Pairing service answers on port \(found.port), \(found.source.reportName)")
+            } else {
+                report?.note("Pairing service does not answer through the VPN, on any port")
+            }
             // Over mobile data the device does not answer however the VPN is,
             // and on no connection at all a VPN that is off cannot start. The
             // check would only say that it timed out and ask about the VPN.
-            let isReachable = await FlekBuiltInJIT.isDeviceReachable()
-            report?.note(isReachable ? "Device answers through the VPN" : "Device does not answer through the VPN")
-            if !isReachable, let reason = await connectionReason() {
+            if found == nil, let reason = await connectionReason() {
                 readiness = .failed(reason)
                 readyAt = 0
                 if let report {
