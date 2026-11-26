@@ -318,6 +318,8 @@ struct LCJITLessDiagnoseView : View {
                 // What else FlekDeck's signing gives it: the memory apps in
                 // Single Mode can use.
                 FlekMemoryLimitSection()
+                // Under it, folded: Game Mode, which can raise that limit.
+                FlekGameModeSection()
 
                 Section {
                     Button {

@@ -16758,6 +16758,83 @@
         }
       }
     },
+    "lc.flek.gameMode.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts the app on screen ahead of background tasks and cuts lag for controllers and AirPods. It covers every app in Single Mode, and on some iPhones it also raises the Single Mode Limit."
+          }
+        }
+      }
+    },
+    "lc.flek.gameMode.kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS keeps your choice, even after FlekDeck restarts."
+          }
+        }
+      }
+    },
+    "lc.flek.gameMode.step1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe down from the top-right corner to open Control Center."
+          }
+        }
+      }
+    },
+    "lc.flek.gameMode.step1.homeButton" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe up from the bottom edge to open Control Center."
+          }
+        }
+      }
+    },
+    "lc.flek.gameMode.step2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Game Overlay at the top."
+          }
+        }
+      }
+    },
+    "lc.flek.gameMode.step3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Controls, then Game Mode to turn it on or off."
+          }
+        }
+      }
+    },
+    "lc.flek.gameMode.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Mode"
+          }
+        }
+      }
+    },
     "lc.flek.general.udid" : {
       "extractionState" : "manual",
       "localizations" : {
