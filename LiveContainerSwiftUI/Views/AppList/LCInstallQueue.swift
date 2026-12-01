@@ -38,6 +38,11 @@ final class InstallItem: Identifiable, Equatable {
     /// Icon / name / bundle-ID changes chosen on the app's page, applied to the
     /// bundle as it is installed.
     let overrides: FlekInstallOverrides?
+    /// FlekDeck's 32-bit support (LiveExec32, see `Flek32BitSupport`), fetched as
+    /// a 32-bit app is opened or from Settings. It takes no slot on the home
+    /// screen, where it would not stay: its progress is shown where it was asked
+    /// for. And it replaces the copy there was without asking.
+    let is32BitSupport: Bool
 
     var phase: InstallPhase = .queued
     /// Download progress 0…1
@@ -78,11 +83,12 @@ final class InstallItem: Identifiable, Equatable {
     var downloadingCancellable: AnyCancellable?
 
     init(url: String, name: String?, iconURL: String?, isManual: Bool = false,
-         overrides: FlekInstallOverrides? = nil) {
+         is32BitSupport: Bool = false, overrides: FlekInstallOverrides? = nil) {
         self.url = url
         self.name = name
         self.iconURL = iconURL
         self.isManual = isManual
+        self.is32BitSupport = is32BitSupport
         self.overrides = overrides
     }
 
@@ -188,6 +194,9 @@ final class LCInstallQueue: ObservableObject {
     /// user taps them and chooses Delete. Completed/cancelled items are gone.
     var activeItems: [InstallItem] {
         items.filter { item in
+            if item.is32BitSupport {
+                return false
+            }
             switch item.phase {
             case .completed, .cancelled: return false
             default: return true
@@ -202,19 +211,42 @@ final class LCInstallQueue: ObservableObject {
         items.filter { $0.isManual }
     }
 
+    /// Those waiting for an item to come to its end, by item.
+    private var finishWaiters: [UUID: [CheckedContinuation<InstallPhase, Never>]] = [:]
+
     // MARK: Public API
 
+    /// Queues the download and install, and returns the item that follows it:
+    /// the one already under way where the same address is queued.
+    @discardableResult
     func enqueue(url: String, name: String?, iconURL: String?, isManual: Bool = false,
-                 overrides: FlekInstallOverrides? = nil) {
-        guard !items.contains(where: { $0.url == url && isActive($0) }) else { return }
+                 is32BitSupport: Bool = false,
+                 overrides: FlekInstallOverrides? = nil) -> InstallItem {
+        if let queued = items.first(where: { $0.url == url && isActive($0) }) {
+            return queued
+        }
         let item = InstallItem(url: url, name: name, iconURL: iconURL, isManual: isManual,
-                               overrides: overrides)
+                               is32BitSupport: is32BitSupport, overrides: overrides)
         items.append(item)
         // Called from a foreground user action, which is the only point the system
         // accepts a continued-processing submission from.
         LCInstallBackgroundTask.begin(for: item)
         startNextDownloads()
         updateIdleTimer()
+        return item
+    }
+
+    /// Waits until `item` has been installed, has failed or been cancelled, and
+    /// says which.
+    func waitUntilFinished(_ item: InstallItem) async -> InstallPhase {
+        switch item.phase {
+        case .completed, .failed, .cancelled:
+            return item.phase
+        default:
+            return await withCheckedContinuation { continuation in
+                finishWaiters[item.id, default: []].append(continuation)
+            }
+        }
     }
 
     func cancel(_ item: InstallItem) {
@@ -228,6 +260,7 @@ final class LCInstallQueue: ObservableObject {
         item.phase = .cancelled
         items.removeAll { $0.id == item.id }
         objectWillChange.send()
+        finished(item)
         startNextDownloads()
         processInstallQueue()
         updateIdleTimer()
@@ -256,6 +289,7 @@ final class LCInstallQueue: ObservableObject {
         cleanupItem(item)
         isInstalling = false
         objectWillChange.send()
+        finished(item)
         processInstallQueue()
         startNextDownloads()
         updateIdleTimer()
@@ -275,6 +309,7 @@ final class LCInstallQueue: ObservableObject {
         item.overrides?.cleanUpStagedIcon()
         isInstalling = false
         objectWillChange.send()
+        finished(item)
         processInstallQueue()
         startNextDownloads()
         updateIdleTimer()
@@ -314,6 +349,11 @@ final class LCInstallQueue: ObservableObject {
     /// waits, so it goes through FlekKeepAwake rather than being set here.
     private func updateIdleTimer() {
         FlekKeepAwake.set(items.contains { isActive($0) }, for: .installs)
+    }
+
+    /// Tells those waiting on `item` that it has come to its end.
+    private func finished(_ item: InstallItem) {
+        finishWaiters.removeValue(forKey: item.id)?.forEach { $0.resume(returning: item.phase) }
     }
 
     /// Called on every progress tick. See `progressInterval`.
@@ -374,6 +414,7 @@ final class LCInstallQueue: ObservableObject {
         guard let url = URL(string: item.url) else {
             item.phase = .failed("lc.appList.urlInvalidError".loc)
             objectWillChange.send()
+            finished(item)
             updateIdleTimer()
             return
         }
@@ -426,6 +467,7 @@ final class LCInstallQueue: ObservableObject {
                     item.phase = .cancelled
                     self.items.removeAll { $0.id == item.id }
                     self.objectWillChange.send()
+                    self.finished(item)
                     self.startNextDownloads()
                     self.updateIdleTimer()
                     return
@@ -439,6 +481,7 @@ final class LCInstallQueue: ObservableObject {
                 item.phase = .failed(error.localizedDescription)
                 item.progressCancellable = nil
                 self.objectWillChange.send()
+                self.finished(item)
             }
 
             self.startNextDownloads()

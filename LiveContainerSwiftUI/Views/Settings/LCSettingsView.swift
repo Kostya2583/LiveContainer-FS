@@ -688,20 +688,14 @@ struct LCSettingsView: View {
                         } label: {
                             Text("Reset Symbol Offsets")
                         }
-                        #if is32BitSupported
-                        HStack {
-                            Text("LiveExec32 .app path")
-                            Spacer()
-                            TextField("", text: $liveExec32Path)
-                                .multilineTextAlignment(.trailing)
-                        }
-                        #endif
                         // Upstream puts this picker in its own section at the root of
                         // Settings. FlekDeck's root is a list of categories, so it lives
                         // here instead, and only once an emulator is actually installed.
+                        // With none chosen, a 32-bit app takes the first one installed
+                        // (see Flek32BitSupport).
                         if !sharedModel.arm32EmuApps.isEmpty {
                             Picker(selection: $selected32BitEmulator) {
-                                Text("lc.common.none".loc).tag("")
+                                Text("lc.flek.bit32.automatic".loc).tag("")
                                 ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
                                     Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath!)
                                 }
@@ -881,6 +875,7 @@ struct LCSettingsView: View {
                     Text("lc.settings.silentOpenWebPageDesc".loc)
                 }
                 
+                Flek32BitSupportSection()
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .principal) { Text("lc.flek.cat.launch".loc).font(.headline) } }

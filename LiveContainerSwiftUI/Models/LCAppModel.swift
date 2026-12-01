@@ -351,6 +351,13 @@ class LCAppModel: ObservableObject, Hashable {
         if isAppRunning {
             return
         }
+        // A 32-bit app runs inside an emulator, fetched the first time one is
+        // opened. Asked before anything else, as the user may decline.
+        if appInfo.is32bit {
+            guard try await Flek32BitSupport.prepare(for: self) else {
+                return
+            }
+        }
         // Counted toward the Apps widget's Most Used order however the launch
         // goes on: in a window, in single mode, or brought to the front.
         FlekWidgetSync.shared.recordLaunch(of: self)
@@ -373,7 +380,9 @@ class LCAppModel: ObservableObject, Hashable {
         let currentDataFolder = containerFolderName ?? uiSelectedContainer?.folderName
         
         let classicMode = appInfo.defaultClassicMode
-        let multitask = classicMode == 0 ? (multitask ?? shouldLaunchInMultitaskMode) : false
+        // A 32-bit app always opens in single mode: its emulator is a private
+        // app the window process cannot reach, and none has been run there.
+        let multitask = classicMode == 0 && !appInfo.is32bit ? (multitask ?? shouldLaunchInMultitaskMode) : false
         
         if MultitaskManager.isMultitasking() || multitask,
            let currentDataFolder {
@@ -465,7 +474,8 @@ class LCAppModel: ObservableObject, Hashable {
         try await signApp(force: false)
         
         var jitNeeded = appInfo.isJITNeeded || appInfo.is32bit
-        if let forceJIT {
+        // A 32-bit app cannot start without JIT, whatever a link asks for.
+        if let forceJIT, !appInfo.is32bit {
             jitNeeded = forceJIT
         }
 #if targetEnvironment(simulator)

@@ -1320,7 +1320,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             // falls back to a single launch below iOS 16 and in a secondary
             // LiveContainer install, so the prompt would record a preference that
             // could never be honoured — and "remember my choice" defaults to on.
-            if mode == nil, isGame(app), sharedModel.multiLCStatus != 2, #available(iOS 16.0, *) {
+            if app.appInfo.is32bit {
+                // Single mode only (see LCAppModel.runApp), so there is no
+                // choice to offer.
+                Task { await launchHomeApp(app, parallel: false) }
+            } else if mode == nil, isGame(app), sharedModel.multiLCStatus != 2, #available(iOS 16.0, *) {
                 gameWarningTarget = FlekGameWarningTarget(app: app)
             } else {
                 let parallel = mode != nil ? (mode == .parallel) : app.shouldLaunchInMultitaskMode
@@ -2321,7 +2325,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         if let chosenBundleId = item.overrides?.bundleID?.trimmingCharacters(in: .whitespacesAndNewlines),
            !chosenBundleId.isEmpty {
             newAppInfo.overrideBundleIdentifier(chosenBundleId)
-        } else if LCUtils.appGroupUserDefault.bool(forKey: "LCCustomBundleIdEnabled") {
+        } else if !item.is32BitSupport, LCUtils.appGroupUserDefault.bool(forKey: "LCCustomBundleIdEnabled") {
             // Show bundle ID customization if enabled in settings
             guard let chosenBundleId = await bundleIdInput.open(
                 initVal: newAppInfo.bundleIdentifier()!
@@ -2343,6 +2347,13 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         // Folder exist! show alert for user to choose which bundle to replace
         var sameBundleIdApp = sharedModel.apps.filter { app in
             return app.appInfo.bundleIdentifier()! == newAppInfo.bundleIdentifier()
+        }
+        if sameBundleIdApp.count == 0 {
+            // An emulator is kept apart from the app list (see Flek32BitSupport),
+            // and an update to it replaces it all the same.
+            sameBundleIdApp = sharedModel.arm32EmuApps.filter { app in
+                return app.appInfo.bundleIdentifier()! == newAppInfo.bundleIdentifier()
+            }
         }
         if sameBundleIdApp.count == 0 {
             sameBundleIdApp = sharedModel.hiddenApps.filter { app in
@@ -2376,9 +2387,24 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 self.installOptions.append(AppReplaceOption(isReplace: true, nameOfFolderToInstall: app.appInfo.relativeBundlePath, appToReplace: app))
             }
             
-            guard let installOptionChosen = await installReplaceAlert.open() else {
-                // user cancelled
-                throw CancellationError()
+            let installOptionChosen: AppReplaceOption
+            if item.is32BitSupport {
+                // 32-bit support takes the place of the copy there was, as an
+                // update does, without asking: it was asked for to open an app,
+                // not to be put anywhere in particular. A folder left behind with
+                // no app of its own is taken over the same way.
+                if let app = sameBundleIdApp.first {
+                    installOptionChosen = AppReplaceOption(isReplace: true, nameOfFolderToInstall: app.appInfo.relativeBundlePath,
+                                                           appToReplace: app)
+                } else {
+                    installOptionChosen = AppReplaceOption(isReplace: true, nameOfFolderToInstall: outputFolder.lastPathComponent)
+                }
+            } else {
+                guard let chosen = await installReplaceAlert.open() else {
+                    // user cancelled
+                    throw CancellationError()
+                }
+                installOptionChosen = chosen
             }
             
             if let appToReplace = installOptionChosen.appToReplace, appToReplace.uiIsShared {
@@ -2540,9 +2566,22 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         }
 
         await MainActor.run {
-            if let appToReplace {
+            if finalNewApp.is32bitEmulator {
+                // An emulator runs 32-bit apps and is nothing to open by itself:
+                // it stays off the home screen and is listed under Settings →
+                // Launch Behavior instead (see Flek32BitSupport).
+                let newAppModel = LCAppModel(appInfo: finalNewApp, delegate: self)
+                if let appToReplace {
+                    sharedModel.apps.removeAll { $0 == appToReplace }
+                    sharedModel.hiddenApps.removeAll { $0 == appToReplace }
+                    sharedModel.arm32EmuApps.removeAll { $0 == appToReplace }
+                }
+                sharedModel.arm32EmuApps.append(newAppModel)
+            } else if let appToReplace {
                 let newAppModel = LCAppModel(appInfo: finalNewApp, delegate: self)
                 
+                // Where the copy replaced was an emulator, and this one is not.
+                sharedModel.arm32EmuApps.removeAll { $0 == appToReplace }
                 if appToReplace.uiIsHidden {
                     sharedModel.hiddenApps.removeAll { $0 == appToReplace }
                     sharedModel.hiddenApps.append(newAppModel)

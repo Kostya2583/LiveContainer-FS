@@ -69,14 +69,16 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
                 appDirs = try fm.contentsOfDirectory(atPath: LCPath.bundlePath.path)
             }
             for model in Self.loadApps(appDirs, in: LCPath.bundlePath, isShared: false) {
-                if model.appInfo.isHidden {
+                // An emulator runs 32-bit apps and is nothing to open by itself:
+                // kept off the home screen, under Settings → Launch Behavior
+                // instead (see Flek32BitSupport).
+                if model.appInfo.is32bitEmulator {
+                    tempArm32EmuApps.append(model)
+                } else if model.appInfo.isHidden {
                     tempHiddenApps.append(model)
                 } else {
                     tempApps.append(model)
                     tempURLSchemes?.formUnion(model.appInfo.urlSchemes() as! [String])
-                }
-                if model.appInfo.is32bitEmulator {
-                    tempArm32EmuApps.append(model)
                 }
             }
             if LCPath.lcGroupDocPath != LCPath.docPath {
@@ -87,14 +89,13 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
                     appDirsShared = try fm.contentsOfDirectory(atPath: LCPath.lcGroupBundlePath.path)
                 }
                 for model in Self.loadApps(appDirsShared, in: LCPath.lcGroupBundlePath, isShared: true) {
-                    if model.appInfo.isHidden {
+                    if model.appInfo.is32bitEmulator {
+                        tempArm32EmuApps.append(model)
+                    } else if model.appInfo.isHidden {
                         tempHiddenApps.append(model)
                     } else {
                         tempApps.append(model)
                         tempURLSchemes?.formUnion(model.appInfo.urlSchemes() as! [String])
-                    }
-                    if model.appInfo.is32bitEmulator {
-                        tempArm32EmuApps.append(model)
                     }
                 }
             }

@@ -177,10 +177,13 @@ struct LCAppSettingsView: View {
                         }
                     }
                 }
-                if model.uiIs32bit {
+                // Only where there is a choice to make: with one emulator, the
+                // default is that one (see Flek32BitSupport). Kept while the app
+                // has its own, so that it can be put back to the default.
+                if model.uiIs32bit, sharedModel.arm32EmuApps.count > 1 || !model.uiSelected32BitEmulator.isEmpty {
                     Picker(selection: $model.uiSelected32BitEmulator) {
+                        Text("lc.common.default".loc).tag("")
                         ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
-                            Text("lc.common.default".loc).tag("")
                             Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath!)
                         }
                     } label: {
