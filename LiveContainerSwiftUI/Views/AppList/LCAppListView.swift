@@ -71,6 +71,9 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     /// A warning to put up once the one that is up has gone: an alert keeps
     /// the text it came up with.
     @State private var jitNotReadyNext: (title: String, message: String)?
+    /// The launch to start again once the warning has seen to the VPN, while
+    /// the warning that offers to is up (`FlekJITSetup.NotReady.vpnFix`).
+    @State private var vpnFixLaunch: (fix: FlekJITSetup.NotReady.VPNFix, launch: () async -> Void)?
     /// An app with Location Spoofer on was not started for want of Premium,
     /// which the warning offers.
     @State private var locationSpooferNeedsPremium = false
@@ -670,7 +673,39 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             get: { jitNotReadyMessage != nil },
             set: { if !$0 { jitNotReadyMessage = nil } }
         )) {
-            if waitingLaunch == nil {
+            if let pending = vpnFixLaunch {
+                switch pending.fix {
+                case .addBack:
+                    // iOS asks the user to allow the VPN, and the app starts
+                    // once they have.
+                    Button("lc.flek.jit.vpnGone.add".loc) {
+                        vpnFixLaunch = nil
+                        Task {
+                            do {
+                                try await FlekLoopbackVPN.shared.setUp()
+                            } catch {
+                                errorInfo = error.localizedDescription
+                                errorShow = true
+                                return
+                            }
+                            await pending.launch()
+                        }
+                    }
+                case .turnOnAgain:
+                    // The launch turns the VPN on again itself.
+                    Button("lc.flek.retry".loc) {
+                        vpnFixLaunch = nil
+                        Task { await pending.launch() }
+                    }
+                    Button("lc.tabView.settings".loc) {
+                        vpnFixLaunch = nil
+                        handleHomeTap(.defaultApp(.settings))
+                    }
+                }
+                Button("lc.common.cancel".loc, role: .cancel) {
+                    vpnFixLaunch = nil
+                }
+            } else if waitingLaunch == nil {
                 Button("lc.tabView.settings".loc) {
                     handleHomeTap(.defaultApp(.settings))
                 }
@@ -1446,6 +1481,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     /// launch is kept and started once they have, with the warning up until
     /// then: Control Center opens over it.
     private func showJITNotReady(_ notReady: FlekJITSetup.NotReady, retry: @escaping () async -> Void) {
+        vpnFixLaunch = nil
         if let message = notReady.messageWhileWaiting {
             waitingLaunch = retry
             if connectionWatch == nil {
@@ -1471,6 +1507,9 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             presentJITNotReady(title: notReady.title, message: message)
         } else {
             abandonWaitingLaunch()
+            if let fix = notReady.vpnFix {
+                vpnFixLaunch = (fix, retry)
+            }
             presentJITNotReady(title: notReady.title, message: notReady.message)
         }
     }

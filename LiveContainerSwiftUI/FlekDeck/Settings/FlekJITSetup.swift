@@ -196,7 +196,18 @@ enum FlekJITSetup {
         /// Mobile Data off is all that is missing, which the FlekJIT shortcut
         /// can see to (FlekMobileDataShortcut).
         var isOverMobileData = false
+        /// All that is missing is FlekDeck's VPN, which the warning can see
+        /// to itself and then start the app; nil where it cannot.
+        var vpnFix: VPNFix?
         var errorDescription: String? { message }
+
+        enum VPNFix {
+            /// It went away after JIT had started, and is added back, which
+            /// iOS asks the user to allow.
+            case addBack
+            /// It did not come up when turned on, and is turned on again.
+            case turnOnAgain
+        }
     }
 
     /// Says when what the device is connected through has changed, for a
@@ -339,7 +350,10 @@ enum FlekJITSetup {
                     if await FlekBuiltInJIT.connection() == .offline {
                         throw connectionNotReady("lc.flek.jit.notReady.offline")
                     }
-                    throw NotReady(message: "lc.flek.jit.notReady.vpn".loc)
+                    // Tried a few times over already (FlekLoopbackVPN.connect),
+                    // and the warning offers to try again rather than send the
+                    // user to the switch on the JIT page, which does the same.
+                    throw NotReady(message: "lc.flek.jit.notReady.vpn".loc, vpnFix: .turnOnAgain)
                 }
                 // With the VPN up the device still does not answer over mobile
                 // data, and a launch would end in the helper's timeout, which
@@ -361,6 +375,14 @@ enum FlekJITSetup {
         // No VPN of FlekDeck's own, which leaves LocalDevVPN.
         if !(await FlekBuiltInJIT.findMovedService()) {
             if FlekLoopbackVPN.isAvailable {
+                // JIT has started before, and its VPN has gone since, deleted
+                // in the Settings app or with its network settings reset. The
+                // warning offers to add it back (LCAppListView) rather than
+                // send the user through the setup again.
+                if DataManager.shared.model.multiLCStatus == 0, FlekBuiltInJIT.hasPairingFile,
+                   UserDefaults.standard.double(forKey: "FlekJITReadyAt") > 0 {
+                    throw NotReady(message: "lc.flek.jit.notReady.vpnGone".loc, vpnFix: .addBack)
+                }
                 throw NotReady(message: "lc.flek.jit.notReady.setUp".loc)
             }
             // Whether LocalDevVPN is connected cannot be told, so over mobile

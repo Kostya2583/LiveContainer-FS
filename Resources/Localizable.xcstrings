@@ -17957,6 +17957,17 @@
         }
       }
     },
+    "lc.flek.jit.notReady.vpnGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app is set to launch with JIT, but the VPN has been removed from this iPhone. Add it again to start the app."
+          }
+        }
+      }
+    },
     "lc.flek.jit.offer.premium.caption" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19251,6 +19262,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This device"
+          }
+        }
+      }
+    },
+    "lc.flek.jit.vpnGone.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add VPN"
           }
         }
       }
