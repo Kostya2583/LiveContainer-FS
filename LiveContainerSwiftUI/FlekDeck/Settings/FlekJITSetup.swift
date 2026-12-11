@@ -62,6 +62,20 @@ enum FlekBuiltInJIT {
         (try? LCPath.pairingFilePath.checkResourceIsReachable()) ?? false
     }
 
+    /// Whether the developer disk image has been downloaded, which the first
+    /// check or start with JIT does, and which takes a network: without one
+    /// either can only fail.
+    static var hasDiskImage: Bool {
+        let folder = LCUtils.builtInJITFolder().appendingPathComponent("DMG")
+        guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) else {
+            return false
+        }
+        for case let file as URL in files where (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true {
+            return true
+        }
+        return false
+    }
+
     /// Whether a pairing file, read as a property list, holds a RemotePairing
     /// record, which is the one StikJIT connects with. A pairing file made by
     /// an older tool holds only a lockdown record.
@@ -104,20 +118,39 @@ enum FlekBuiltInJIT {
     /// about. Quick; a service that has moved is found by
     /// `FlekJITPort.search`.
     static func isDeviceReachable() async -> Bool {
-        await FlekJITPort.find(search: false) != nil
+        await FlekJITPort.find(search: false).found != nil
     }
 
-    /// Whether the pairing service answers, wherever it is: where it has
-    /// moved off its port, that takes the search, which is only worth it
-    /// where JIT can be started at all, not over mobile data.
-    static func findMovedService() async -> Bool {
-        if await isDeviceReachable() {
+    /// Where the pairing service answers, wherever it is: where it has moved
+    /// off its port, that takes the search, which is only worth it where JIT
+    /// can be started at all, not over mobile data, nor where the service
+    /// turns connections down (`FlekJITPort.Lookup.turnedDownOn`).
+    static func findMovedService() async -> FlekJITPort.Lookup {
+        let lookup = await FlekJITPort.find(search: false)
+        guard lookup.found == nil, lookup.turnedDownOn == nil,
+              await connection() != .mobileData else {
+            return lookup
+        }
+        return FlekJITPort.Lookup(found: await FlekJITPort.search(), turnedDownOn: nil)
+    }
+
+    /// Whether StikJIT's error says that this iPhone turned the session down
+    /// as it began: did not take FlekDeck's pairing, or dropped the
+    /// connection, which it does to every host once it has none paired. A new
+    /// pairing file is what may help.
+    /// - Parameter stage: How far StikJIT had come, in StikJITPreflight's
+    ///   stages: the tunnel to the device is opened by stage 1, checking the
+    ///   disk image. A connection dropped later is more likely the network's,
+    ///   on the way to Apple's server for the disk image.
+    static func isPairingRefused(_ error: String, stage: Int) -> Bool {
+        // StikJIT's errors read as Rust prints them: the error's name, and
+        // for a socket the system's message.
+        let refusals = ["PairVerifyFailed", "Pair verify failed", "PairingRejected",
+                        "Pairing data contained error response", "InvalidHostID"]
+        if refusals.contains(where: { error.contains($0) }) {
             return true
         }
-        guard await connection() != .mobileData else {
-            return false
-        }
-        return await FlekJITPort.search() != nil
+        return stage <= 1 && (error.contains("ConnectionReset") || error.contains("Connection reset by peer"))
     }
 
     /// What the device is connected through, which decides whether JIT can be
@@ -338,6 +371,14 @@ enum FlekJITSetup {
         if DataManager.shared.model.multiLCStatus == 0, !FlekBuiltInJIT.hasPairingFile {
             throw NotReady(message: "lc.flek.jit.notReady.setUp".loc)
         }
+        // A first start with no network could only fail where it downloads
+        // the developer disk image, whatever else is in place. Asked of the
+        // FlekDeck that holds the setup only: another one has no disk image of
+        // its own.
+        if FlekBuiltInJIT.hasPairingFile, !FlekBuiltInJIT.hasDiskImage,
+           await FlekBuiltInJIT.connection() == .offline {
+            throw connectionNotReady("lc.flek.jit.notReady.noNetwork")
+        }
         let vpn = FlekLoopbackVPN.shared
         if FlekLoopbackVPN.isAvailable {
             await vpn.refresh()
@@ -359,21 +400,39 @@ enum FlekJITSetup {
                 // data, and a launch would end in the helper's timeout, which
                 // asks about the VPN. The VPN is left on, so that Airplane
                 // Mode is all that is still needed. Anywhere else the service
-                // may have moved off its port, and is looked for; one that
-                // still is not found is left to the launch, as it was.
-                if !(await FlekBuiltInJIT.isDeviceReachable()) {
-                    if await FlekBuiltInJIT.connection() == .mobileData {
+                // may have moved off its port, and is looked for. On no network
+                // one that still is not found leaves the launch nothing to start
+                // JIT through, and a network is asked for; elsewhere that is
+                // left to the launch, as it was.
+                let lookup = await FlekJITPort.find(search: false)
+                if lookup.found == nil {
+                    let connection = await FlekBuiltInJIT.connection()
+                    if connection == .mobileData {
                         var notReady = connectionNotReady("lc.flek.jit.notReady.mobileData")
                         notReady.isOverMobileData = true
                         throw notReady
                     }
-                    _ = await FlekJITPort.search()
+                    // A service that turns every connection down has no host
+                    // paired, FlekDeck included, and the launch would only end
+                    // in a socket error.
+                    if lookup.turnedDownOn != nil {
+                        throw NotReady(message: "lc.flek.jit.notReady.pairingGone".loc)
+                    }
+                    if await FlekJITPort.search() == nil, connection == .offline {
+                        throw connectionNotReady("lc.flek.jit.notReady.noNetwork")
+                    }
                 }
                 return
             }
         }
         // No VPN of FlekDeck's own, which leaves LocalDevVPN.
-        if !(await FlekBuiltInJIT.findMovedService()) {
+        let lookup = await FlekBuiltInJIT.findMovedService()
+        if lookup.found == nil {
+            // Turned down: no host paired. Over mobile data the rest decides,
+            // as JIT cannot start there whatever is paired.
+            if lookup.turnedDownOn != nil, await FlekBuiltInJIT.connection() != .mobileData {
+                throw NotReady(message: "lc.flek.jit.notReady.pairingGone".loc)
+            }
             if FlekLoopbackVPN.isAvailable {
                 // JIT has started before, and its VPN has gone since, deleted
                 // in the Settings app or with its network settings reset. The

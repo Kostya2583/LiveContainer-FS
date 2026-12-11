@@ -17495,6 +17495,17 @@
         }
       }
     },
+    "lc.flek.jit.check.noNetwork" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone isn’t on a network. Join Wi-Fi, then check again."
+          }
+        }
+      }
+    },
     "lc.flek.jit.check.offline" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17502,6 +17513,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The VPN can’t start without a connection. Turn Airplane Mode off for a moment and check again."
+          }
+        }
+      }
+    },
+    "lc.flek.jit.check.pairingGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone no longer has FlekDeck paired. Replace the pairing file in step 1, then check again."
+          }
+        }
+      }
+    },
+    "lc.flek.jit.check.pairingRefused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone may no longer have FlekDeck paired. Replace the pairing file in step 1, then check again."
           }
         }
       }
@@ -17924,6 +17957,28 @@
         }
       }
     },
+    "lc.flek.jit.notReady.noNetwork" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app is set to launch with JIT, but this iPhone isn’t on a network. Join Wi-Fi, then try again."
+          }
+        }
+      }
+    },
+    "lc.flek.jit.notReady.noNetwork.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app is set to launch with JIT, but this iPhone isn’t on a network. Join Wi-Fi, and it starts by itself."
+          }
+        }
+      }
+    },
     "lc.flek.jit.notReady.offline" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17942,6 +17997,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This app is set to launch with JIT, and the VPN it needs can’t start without a connection. Turn Airplane Mode off for a moment."
+          }
+        }
+      }
+    },
+    "lc.flek.jit.notReady.pairingGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app is set to launch with JIT, but this iPhone no longer has FlekDeck paired. Replace the pairing file in Settings › JIT."
           }
         }
       }
@@ -18657,6 +18723,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Created on this device"
+          }
+        }
+      }
+    },
+    "lc.flek.jit.step1.gone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer accepted by this iPhone"
           }
         }
       }

@@ -27,6 +27,20 @@ static void StikJITSayOver(void) {
     notify_post("com.flekdeck.jit.over");
 }
 
+/// Whether StikJIT's error says that this iPhone turned the session down as it
+/// began: did not take FlekDeck's pairing, or dropped the connection, which it
+/// does to every host once it has none paired (FlekBuiltInJIT.isPairingRefused
+/// in the app reads the same).
+static BOOL StikJITIsPairingRefused(NSString *error) {
+    for (NSString *mark in @[@"PairVerifyFailed", @"Pair verify failed", @"PairingRejected",
+                             @"Pairing data contained error response", @"InvalidHostID", @"ConnectionReset"]) {
+        if ([error containsString:mark]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
 static int StikJITExitWithError(NSString *error) {
     NSLog(@"Cancelling with error: %@", error);
     StikJITSayOver();
@@ -85,6 +99,10 @@ int StikJITHeadlessMain(void) {
         // LSApplicationWorkspace* workspace = [PrivClass(LSApplicationWorkspace) defaultWorkspace];
         // [workspace openURL:[NSURL fileURLWithPath:[@"localdevvpn://enable?scheme=" stringByAppendingString:callbackScheme]]];
         // error = [StikJITWrapper enableJITWith:pid timeout:4 pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
+    } else if (StikJITIsPairingRefused(error)) {
+        // Any time in the start, so only "may": the check on the JIT page
+        // tells which it is, and offers the new file where it is that.
+        error = [error stringByAppendingString:@"\n\nThis iPhone may no longer have FlekDeck paired. In FlekDeck, open Settings › JIT and tap Check."];
     }
     return StikJITExitWithError(error);
 }

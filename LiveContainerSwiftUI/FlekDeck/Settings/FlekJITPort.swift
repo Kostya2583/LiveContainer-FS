@@ -58,6 +58,30 @@ enum FlekJITPort {
         let source: Source
     }
 
+    /// What looking for the service found.
+    struct Lookup {
+        /// Where it answers, if it does.
+        let found: Found?
+        /// Where it does not: the port that takes every connection through
+        /// the VPN and drops it as it comes, before anything is said. This
+        /// iPhone's service does that while it has no host paired, FlekDeck
+        /// included: "Rejecting TCP control channel connection from
+        /// launchd-managed socket", after "no hosts being paired", in the
+        /// iPhone's own log (iOS 27.2.1). A new pairing file is what puts that
+        /// right: no port answers until then, so none is searched.
+        let turnedDownOn: UInt16?
+    }
+
+    /// What a port did with the handshake.
+    enum Reply {
+        /// The pairing service answered it.
+        case answered
+        /// The connection was taken, and dropped before any answer.
+        case turnedDown
+        /// No connection, no answer in time, or another service's.
+        case none
+    }
+
     /// One search at a time: a second would only repeat the first.
     private static let queue = DispatchQueue(label: "com.fs.flekdeck.jitPort", qos: .userInitiated)
 
@@ -74,15 +98,18 @@ enum FlekJITPort {
     ///   - search: Whether every port may be asked, as `search` does, where
     ///     the port that answered last and 49152 do not answer.
     ///   - willSearch: Called on the main queue as the search begins.
-    /// - Returns: Nil where nothing answers: the VPN is not up, the phone is on
-    ///   mobile data, or, with `search` off, the service has moved.
-    static func find(search: Bool, willSearch: (() -> Void)? = nil) async -> Found? {
+    /// - Returns: No port found where nothing answers: the VPN is not up, the
+    ///   phone is on mobile data, or, with `search` off, the service has
+    ///   moved. Where the service turns connections down, its port, and no
+    ///   search.
+    static func find(search: Bool, willSearch: (() -> Void)? = nil) async -> Lookup {
         await withCheckedContinuation { continuation in
             queue.async {
-                if let found = findQuickly() {
-                    continuation.resume(returning: found)
+                let quick = findQuickly()
+                if quick.found != nil || quick.turnedDownOn != nil || !search {
+                    continuation.resume(returning: quick)
                 } else {
-                    continuation.resume(returning: search ? searchNow(willSearch: willSearch) : nil)
+                    continuation.resume(returning: Lookup(found: searchNow(willSearch: willSearch), turnedDownOn: nil))
                 }
             }
         }
@@ -100,21 +127,42 @@ enum FlekJITPort {
     }
 
     /// The port that answered last, and 49152.
-    private static func findQuickly() -> Found? {
+    private static func findQuickly() -> Lookup {
         // For trying the search out on a phone whose service has not moved:
         // passed as a launch argument from Xcode, -FlekJITForcePortSearch YES.
         if UserDefaults.standard.bool(forKey: "FlekJITForcePortSearch") {
-            return nil
+            return Lookup(found: nil, turnedDownOn: nil)
         }
         let last = known
-        if answers(at: last) {
-            return Found(port: last, source: last == usual ? .usual : .known)
+        var droppedHandshake: [UInt16] = []
+        switch reply(at: last) {
+        case .answered:
+            return Lookup(found: Found(port: last, source: last == usual ? .usual : .known), turnedDownOn: nil)
+        case .turnedDown:
+            droppedHandshake.append(last)
+        case .none:
+            break
         }
-        if last != usual, answers(at: usual) {
-            remember(usual)
-            return Found(port: usual, source: .usual)
+        // Even after a port that dropped the handshake: that may have been
+        // another listener, with the service back on 49152 since.
+        if last != usual {
+            switch reply(at: usual) {
+            case .answered:
+                remember(usual)
+                return Lookup(found: Found(port: usual, source: .usual), turnedDownOn: nil)
+            case .turnedDown:
+                droppedHandshake.append(usual)
+            case .none:
+                break
+            }
         }
-        return nil
+        // Only through the VPN is 10.7.0.1 this iPhone: without one the
+        // address leads out to the network.
+        guard !droppedHandshake.isEmpty, isRoutedThroughTunnel(),
+              let port = droppedHandshake.first(where: { dropsUnspokenConnection(at: $0) }) else {
+            return Lookup(found: nil, turnedDownOn: nil)
+        }
+        return Lookup(found: nil, turnedDownOn: port)
     }
 
     private static func searchNow(willSearch: (() -> Void)?) -> Found? {
@@ -157,34 +205,76 @@ enum FlekJITPort {
     private static let magic = Array("RPPairing".utf8)
 
     /// Whether the service is on `port`: it takes the connection and answers
-    /// the handshake in kind. Another service on the port does not, and the
-    /// time either can take is bounded, so nothing is waited on for long.
+    /// the handshake in kind.
     static func answers(at port: UInt16, connectTimeout: TimeInterval = 0.7, replyTimeout: TimeInterval = 1.5) -> Bool {
+        reply(at: port, connectTimeout: connectTimeout, replyTimeout: replyTimeout) == .answered
+    }
+
+    /// What `port` does with the handshake. The service answers it in kind;
+    /// another service on the port does not, and the time either can take is
+    /// bounded, so nothing is waited on for long. A port that drops the
+    /// connection unanswered may be the service turning it down
+    /// (`Lookup.turnedDownOn`), which resets it, as the handshake is left
+    /// unread.
+    static func reply(at port: UInt16, connectTimeout: TimeInterval = 0.7, replyTimeout: TimeInterval = 1.5) -> Reply {
+        guard let fd = connectedSocket(port: port, timeout: connectTimeout) else {
+            return .none
+        }
+        defer { close(fd) }
+        if let error = sendAll(handshake, on: fd, timeout: replyTimeout) {
+            return isDropped(error) ? .turnedDown : .none
+        }
+        var received = [UInt8]()
+        let deadline = Date().addingTimeInterval(replyTimeout)
+        var buffer = [UInt8](repeating: 0, count: 64)
+        while received.count < magic.count {
+            let remaining = deadline.timeIntervalSinceNow
+            // An end or an error is something to read too: recv says which.
+            guard remaining > 0, wait(fd, for: Int16(POLLIN | POLLHUP | POLLERR), timeout: remaining) else {
+                return .none
+            }
+            let count = recv(fd, &buffer, buffer.count, 0)
+            let error = count < 0 ? errno : 0
+            if error == EAGAIN || error == EINTR {
+                continue
+            }
+            if count <= 0 {
+                // Closed or reset by the other end, before it had answered.
+                return received.isEmpty && (count == 0 || isDropped(error)) ? .turnedDown : .none
+            }
+            received.append(contentsOf: buffer[0..<count])
+        }
+        return Array(received.prefix(magic.count)) == magic ? .answered : .none
+    }
+
+    /// Whether `port` drops a connection that says nothing, within `timeout`.
+    /// The service decides as a connection comes in, while no host is
+    /// paired; another listener that dropped the handshake, for not knowing
+    /// it, would wait to be spoken to, or speak first.
+    private static func dropsUnspokenConnection(at port: UInt16, connectTimeout: TimeInterval = 0.7, within timeout: TimeInterval = 1) -> Bool {
         guard let fd = connectedSocket(port: port, timeout: connectTimeout) else {
             return false
         }
         defer { close(fd) }
-        guard sendAll(handshake, on: fd, timeout: replyTimeout) else {
-            return false
-        }
-        var reply = [UInt8]()
-        let deadline = Date().addingTimeInterval(replyTimeout)
+        let deadline = Date().addingTimeInterval(timeout)
         var buffer = [UInt8](repeating: 0, count: 64)
-        while reply.count < magic.count {
+        while true {
             let remaining = deadline.timeIntervalSinceNow
-            guard remaining > 0, wait(fd, for: Int16(POLLIN), timeout: remaining) else {
+            guard remaining > 0, wait(fd, for: Int16(POLLIN | POLLHUP | POLLERR), timeout: remaining) else {
                 return false
             }
             let count = recv(fd, &buffer, buffer.count, 0)
-            if count <= 0 {
-                if count < 0, errno == EAGAIN || errno == EINTR {
-                    continue
-                }
-                return false
+            let error = count < 0 ? errno : 0
+            if error == EAGAIN || error == EINTR {
+                continue
             }
-            reply.append(contentsOf: buffer[0..<count])
+            return count == 0 || isDropped(error)
         }
-        return Array(reply.prefix(magic.count)) == magic
+    }
+
+    /// The errors of a connection the other end has dropped.
+    private static func isDropped(_ error: Int32) -> Bool {
+        error == ECONNRESET || error == EPIPE || error == ENOTCONN
     }
 
     private static func connectedSocket(port: UInt16, timeout: TimeInterval) -> Int32? {
@@ -206,7 +296,9 @@ enum FlekJITPort {
         return nil
     }
 
-    private static func sendAll(_ data: Data, on fd: Int32, timeout: TimeInterval) -> Bool {
+    /// Nil once all of `data` is sent; otherwise the socket's error, or
+    /// ETIMEDOUT.
+    private static func sendAll(_ data: Data, on fd: Int32, timeout: TimeInterval) -> Int32? {
         let bytes = [UInt8](data)
         var sent = 0
         let deadline = Date().addingTimeInterval(timeout)
@@ -216,13 +308,16 @@ enum FlekJITPort {
                 sent += count
                 continue
             }
+            let error = count < 0 ? errno : EIO
+            guard error == EAGAIN || error == EINTR else {
+                return error
+            }
             let remaining = deadline.timeIntervalSinceNow
-            guard count < 0, errno == EAGAIN || errno == EINTR, remaining > 0,
-                  wait(fd, for: Int16(POLLOUT), timeout: remaining) else {
-                return false
+            guard remaining > 0, wait(fd, for: Int16(POLLOUT), timeout: remaining) else {
+                return ETIMEDOUT
             }
         }
-        return true
+        return nil
     }
 
     // MARK: Searching
