@@ -728,6 +728,16 @@
     [self save];
 }
 
+// Read under the same key by LCBootstrap.m and TweakLoader.
+- (bool)flekGeode {
+    return [_info[@"flekGeode"] boolValue];
+}
+
+- (void)setFlekGeode:(bool)flekGeode {
+    _info[@"flekGeode"] = @(flekGeode);
+    [self save];
+}
+
 - (LCOrientationLock)orientationLock {
     return (LCOrientationLock) [((NSNumber*) _info[@"LCOrientationLock"]) intValue];
 }

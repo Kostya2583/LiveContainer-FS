@@ -1,7 +1,10 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #include <dlfcn.h>
+#include <mach-o/dyld.h>
+#include <mach-o/loader.h>
 #include <objc/runtime.h>
+#include <ptrauth.h>
 #import "../LiveContainer/utils.h"
 
 // Set once FlekDeck's own Location Spoofer is loaded, so a copy of it among the
@@ -128,6 +131,78 @@ static NSString *loadLocationSpooferIfOn(void) {
     return error;
 }
 
+// What a hooked function of a game prepared for Geode calls until Geode puts
+// its own handler in place (FlekGeodePatcher.c): asked which function to run,
+// it names the function itself, its first instructions moved beside the
+// handler, and has nothing to do once that returns. The game then runs as if
+// it held no hooks, should Geode fail to load or be turned off.
+static void *geodeHandlerStandIn(void *function, size_t number, ptrdiff_t movedOffset, void *handler, int call) {
+    return call == 0 ? (uint8_t *)handler + movedOffset : NULL;
+}
+
+// A game prepared for Geode without JIT (FlekGeodeJITLess.swift) holds its
+// hooks already. They lead through the address at the start of its
+// __GEODE_DATA segment, which is given the stand-in above before any of the
+// game's code runs. With Geode on, Geode is told where that address is, from
+// the start of the game's image, and puts its own there, writing no hooks of
+// its own; ahead of whatever else LCBootstrap.m has for it, such as safe mode.
+static void setUpPreparedGame(BOOL geodeOn) {
+    for (uint32_t i = 0; i < _dyld_image_count(); i++) {
+        const struct mach_header_64 *header = (const struct mach_header_64 *)_dyld_get_image_header(i);
+        if (!header || header->magic != MH_MAGIC_64) {
+            continue;
+        }
+        uint64_t text = 0;
+        uint64_t data = 0;
+        const uint8_t *cursor = (const uint8_t *)(header + 1);
+        for (uint32_t c = 0; c < header->ncmds; c++) {
+            const struct load_command *command = (const struct load_command *)cursor;
+            if (command->cmd == LC_SEGMENT_64) {
+                const struct segment_command_64 *segment = (const struct segment_command_64 *)command;
+                if (strncmp(segment->segname, SEG_TEXT, sizeof(segment->segname)) == 0) {
+                    text = segment->vmaddr;
+                } else if (strncmp(segment->segname, "__GEODE_DATA", sizeof(segment->segname)) == 0) {
+                    data = segment->vmaddr;
+                }
+            }
+            cursor += command->cmdsize;
+        }
+        if (!data || data < text) {
+            continue;
+        }
+        void *standIn = (void *)geodeHandlerStandIn;
+#if __has_feature(ptrauth_calls)
+        // The handler calls it as a plain address.
+        standIn = ptrauth_strip(standIn, ptrauth_key_function_pointer);
+#endif
+        *(void **)((uint8_t *)header + (data - text)) = standIn;
+        if (!geodeOn) {
+            return;
+        }
+        NSString *arguments = [NSString stringWithFormat:@"--geode:use-common-handler-offset=%llx", data - text];
+        const char *more = getenv("LAUNCHARGS");
+        if (more && *more) {
+            arguments = [arguments stringByAppendingFormat:@" %s", more];
+        }
+        setenv("LAUNCHARGS", arguments.UTF8String, 1);
+        return;
+    }
+}
+
+// Geode, Geometry Dash's mod loader, when FlekDeck runs it (FlekGeode.swift),
+// which keeps it in the game's data folder and signs it before each launch.
+// Loaded among the game's initializers, as Geode's own launcher loads it.
+static NSString *loadGeodeIfOn(void) {
+    if (![NSUserDefaults.guestAppInfo[@"flekGeode"] boolValue]) {
+        return nil;
+    }
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Geode/Geode.ios.dylib"];
+    if (![NSFileManager.defaultManager fileExistsAtPath:path]) {
+        return @"Geode isn't downloaded yet. Start the game from FlekDeck to download it.";
+    }
+    return loadTweakAtURL([NSURL fileURLWithPath:path]);
+}
+
  __attribute__((constructor))
 static void TweakLoaderConstructor() {
     const char *tweakFolderC = getenv("LC_GLOBAL_TWEAKS_FOLDER");
@@ -135,9 +210,14 @@ static void TweakLoaderConstructor() {
     unsetenv("LC_GLOBAL_TWEAKS_FOLDER");
     
     NSMutableArray *errors = [NSMutableArray new];
+    setUpPreparedGame([NSUserDefaults.guestAppInfo[@"flekGeode"] boolValue]);
     NSString *locationSpooferError = loadLocationSpooferIfOn();
     if (locationSpooferError) {
         [errors addObject:locationSpooferError];
+    }
+    NSString *geodeError = loadGeodeIfOn();
+    if (geodeError) {
+        [errors addObject:geodeError];
     }
     
     if([NSUserDefaults.guestAppInfo[@"dontInjectTweakLoader"] boolValue]) {

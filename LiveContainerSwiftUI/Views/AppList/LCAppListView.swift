@@ -2833,6 +2833,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             }
             finalNewApp.fixLocalNotification = appToReplace.appInfo.fixLocalNotification
             finalNewApp.spoofLocation = appToReplace.appInfo.spoofLocation
+            finalNewApp.flekGeode = appToReplace.appInfo.flekGeode
             finalNewApp.lastLaunched = appToReplace.appInfo.lastLaunched
             finalNewApp.jitLaunchScriptJs = appToReplace.appInfo.jitLaunchScriptJs
             finalNewApp.jitLaunchScriptName = appToReplace.appInfo.jitLaunchScriptName

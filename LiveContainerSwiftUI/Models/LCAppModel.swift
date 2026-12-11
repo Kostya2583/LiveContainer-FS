@@ -172,6 +172,12 @@ class LCAppModel: ObservableObject, Hashable {
             appInfo.spoofLocation = uiSpoofLocation
         }
     }
+
+    @Published var uiGeode : Bool {
+        didSet {
+            appInfo.flekGeode = uiGeode
+        }
+    }
     
     @Published var uiRemark : String {
         didSet {
@@ -327,6 +333,7 @@ class LCAppModel: ObservableObject, Hashable {
         self.uiSelected32BitEmulator = appInfo.selected32BitEmulator ?? ""
         self.uiSpoofSDKVersion = appInfo.spoofSDKVersion
         self.uiSpoofLocation = appInfo.spoofLocation
+        self.uiGeode = appInfo.flekGeode
         self.uiRemark = appInfo.remark ?? ""
         self.uiIs32bit = appInfo.is32bit
         self.uiIs32bitEmulator = appInfo.is32bitEmulator
@@ -471,7 +478,46 @@ class LCAppModel: ObservableObject, Hashable {
                 isAppRunning = false
             }}
         }
-        try await signApp(force: false)
+        // Geode, when FlekDeck runs it: downloaded or brought up to date before
+        // the signing, which then signs what came too, and before FlekJIT's VPN
+        // can take the place of one the user reaches Geode's servers through.
+        // With Geode off, a game prepared for it without JIT is put back as it
+        // came, as its hooks would lead nowhere.
+        //
+        // In the copy of the data folder the game is about to run on: a window
+        // reopened moments after the last one closed, as Geode's restart does,
+        // runs on the copy that window left in the app group, with the mods
+        // installed in it, until it is put back (LCWindowStaging).
+        var gameDataFolder: URL? = nil
+        var heldStagedContainer: (folderName: String, holder: UUID)? = nil
+        defer {
+            if let heldStagedContainer {
+                LCWindowStaging.releaseStagedContainer(heldStagedContainer.folderName, holder: heldStagedContainer.holder)
+            }
+        }
+        if FlekGeode.isGame(appInfo) {
+            if appInfo.flekGeode, let container = uiSelectedContainer {
+                var dataFolder = container.containerURL
+                if !appInfo.isShared {
+                    let folderName = container.folderName
+                    let holder = UUID()
+                    // Without copying, a window runs on the container in Documents.
+                    let inWindow = multitask && !UserDefaults.standard.bool(forKey: "LCOpenPrivateAppsWithoutCopying")
+                    let staged: URL? = await Task.detached {
+                        LCWindowStaging.stagedContainer(forStartOf: folderName, inWindow: inWindow, holder: holder)
+                    }.value
+                    if let staged {
+                        dataFolder = staged
+                        heldStagedContainer = (folderName, holder)
+                    }
+                }
+                gameDataFolder = dataFolder
+                try await FlekGeode.prepare(self, dataFolder: dataFolder)
+            } else if !appInfo.flekGeode {
+                try await FlekGeode.putBackGame(self)
+            }
+        }
+        try await signApp(force: false, dataFolder: gameDataFolder)
         
         var jitNeeded = appInfo.isJITNeeded || appInfo.is32bit
         // A 32-bit app cannot start without JIT, whatever a link asks for.
@@ -578,7 +624,9 @@ class LCAppModel: ObservableObject, Hashable {
         try await signApp(force: true)
     }
     
-    func signApp(force: Bool = false) async throws {
+    /// `dataFolder`: the copy of the data folder the launch is about to use,
+    /// when it isn't the selected container's (runApp).
+    func signApp(force: Bool = false, dataFolder launchDataFolder: URL? = nil) async throws {
         var signError : String? = nil
         var signSuccess = false
         defer {
@@ -639,6 +687,23 @@ class LCAppModel: ObservableObject, Hashable {
                 // from opening; it only fails to load, and TweakLoader says so in
                 // the app. Force Sign still reports it here.
                 NSLog("[LC] Global tweaks not signed: \(error.localizedDescription)")
+            }
+        }
+
+        // Dylibs a launcher app keeps in its own data folder, such as Geode's
+        // loader and mods, which iOS 27 refuses unsigned even with JIT: see
+        // FlekLauncherGuestSigning. The folder the launch is about to use.
+        if let dataFolder = launchDataFolder ?? uiSelectedContainer?.containerURL {
+            do {
+                try await FlekLauncherGuestSigning.signOwnDylibs(inDataFolder: dataFolder, force: force) {
+                    Task{ await MainActor.run {
+                        self.isSigningInProgress = true
+                    }}
+                }
+            } catch let error where !force {
+                // As with a global tweak: the app opens and says itself what it
+                // could not load. Force Sign still reports it here.
+                NSLog("[LC] Dylibs in the app's data folder not signed: \(error.localizedDescription)")
             }
         }
     }

@@ -701,6 +701,24 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         init_bypassDyldLibValidation();
     }
 
+    // Geode, when FlekDeck runs it (FlekGeode.swift): what Geode's own launcher
+    // hands the game, set before the app is loaded, as TweakLoader loads the
+    // loader among its initializers.
+    if ([guestAppInfo[@"flekGeode"] boolValue]) {
+        NSUserDefaults *shared = NSUserDefaults.lcSharedDefaults;
+        setenv("GAME", "1", 1);
+        // TulipHook then writes hooks through Geode's JIT script, which StikJIT
+        // runs only where TXM is, and only once JIT is on.
+        if (isJitEnabled && [shared boolForKey:@"FlekGeodeTXM"]) {
+            setenv("TXM_JIT", "1", 1);
+        }
+        // A restart in safe mode, asked for in the game (UIKit+GuestHooks.m).
+        if ([shared boolForKey:@"FlekGeodeSafeMode"]) {
+            [shared removeObjectForKey:@"FlekGeodeSafeMode"];
+            setenv("LAUNCHARGS", "--geode:safe-mode", 1);
+        }
+    }
+
     // Locate dyld image name address
     const char **path = _CFGetProcessPath();
     const char *oldPath = *path;

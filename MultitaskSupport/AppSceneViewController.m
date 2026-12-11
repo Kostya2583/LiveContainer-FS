@@ -419,6 +419,64 @@ static void LCRecoverLegacyStagedCopies(NSURL *appGroupLC, NSURL *docURL) {
     LCSweepStagingTrash(appGroupLC);
 }
 
++ (NSURL *)stagedContainerForStartOf:(NSString *)dataUUID inWindow:(BOOL)inWindow holder:(NSUUID *)holder {
+    NSURL *appGroupPath = [LCSharedUtils appGroupPath];
+    if(!appGroupPath || dataUUID.length == 0) {
+        return nil;
+    }
+    NSURL *appGroupLC = [appGroupPath URLByAppendingPathComponent:@"LiveContainer"];
+    NSURL *docURL = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].lastObject;
+    NSURL *stagedData = [LCStagingRootURL(appGroupLC) URLByAppendingPathComponent:[NSString stringWithFormat:@"Data/Application/%@", dataUUID]];
+    NSURL *localData = [docURL URLByAppendingPathComponent:[NSString stringWithFormat:@"Data/Application/%@", dataUUID]];
+    __block NSURL *held = nil;
+    dispatch_sync(LCStagingQueue(), ^{
+        if(![NSFileManager.defaultManager fileExistsAtPath:stagedData.path]) {
+            return;
+        }
+        // A window that has just restarted its app may not be gone yet, as in
+        // LCStageAppToAppGroup. One still running on the copy keeps it.
+        for(int i = 0; inWindow && i < 40 && LCContainerIsInUse(dataUUID); i++) {
+            usleep(100 * 1000);
+        }
+        if(LCContainerIsInUse(dataUUID)) {
+            return;
+        }
+        NSMutableDictionary<NSString *, NSUUID *> *owners = LCStagedContainerOwners();
+        if(inWindow && owners[dataUUID]) {
+            // The copy LCStageAppToAppGroup will run the new window on. Its
+            // pending put-back now finds another owner and leaves it be.
+            owners[dataUUID] = holder;
+            held = stagedData;
+            return;
+        }
+        // What LCStageAppToAppGroup, or a single-mode start
+        // (+settleStagedContainer:), would do with it next.
+        [owners removeObjectForKey:dataUUID];
+        LCReclaimStagedContainer(stagedData, localData, appGroupLC);
+        LCSweepStagingTrash(appGroupLC);
+    });
+    return held;
+}
+
++ (void)releaseStagedContainer:(NSString *)dataUUID holder:(NSUUID *)holder {
+    NSURL *appGroupPath = [LCSharedUtils appGroupPath];
+    if(!appGroupPath || dataUUID.length == 0) {
+        return;
+    }
+    NSURL *appGroupLC = [appGroupPath URLByAppendingPathComponent:@"LiveContainer"];
+    NSURL *docURL = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].lastObject;
+    NSURL *stagedData = [LCStagingRootURL(appGroupLC) URLByAppendingPathComponent:[NSString stringWithFormat:@"Data/Application/%@", dataUUID]];
+    NSURL *localData = [docURL URLByAppendingPathComponent:[NSString stringWithFormat:@"Data/Application/%@", dataUUID]];
+    dispatch_async(LCStagingQueue(), ^{
+        // Taken over by the window it was held for, which settles it when it
+        // closes. Otherwise it waits for a window as long as a closed one's does.
+        if(![LCStagedContainerOwners()[dataUUID] isEqual:holder]) {
+            return;
+        }
+        LCSchedulePutBack(dataUUID, holder, stagedData, localData, appGroupLC);
+    });
+}
+
 @end
 
 @interface AppSceneViewController()

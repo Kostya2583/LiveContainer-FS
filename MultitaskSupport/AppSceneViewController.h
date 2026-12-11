@@ -25,6 +25,22 @@
 /// apps, where they were listed as a second, shared copy of the app. Call once
 /// at launch, before the app list is read.
 + (void)recoverAfterLaunch;
+
+/// Where a private app's next start finds its data container, for what FlekDeck
+/// prepares in it beforehand (FlekGeode, FlekLauncherGuestSigning). A window
+/// opened while the copy the last one left waits to be put back runs on that
+/// copy, which holds the session that just ended while the container in
+/// Documents doesn't have it yet: Geode's restart always opens one so. That copy
+/// is returned, and held for the start: it stays where it is until
+/// +releaseStagedContainer:holder:, and is then put back as a closed window's
+/// copy is, unless the new window has taken it over. Otherwise any copy is
+/// settled now, as the start would settle it, and nil is returned: the container
+/// in Documents is the one. Blocking.
++ (NSURL *)stagedContainerForStartOf:(NSString *)dataUUID inWindow:(BOOL)inWindow holder:(NSUUID *)holder
+    NS_SWIFT_NAME(stagedContainer(forStartOf:inWindow:holder:));
+/// Once the start is under way or has failed, for a copy the call above held.
++ (void)releaseStagedContainer:(NSString *)dataUUID holder:(NSUUID *)holder
+    NS_SWIFT_NAME(releaseStagedContainer(_:holder:));
 @end
 
 API_AVAILABLE(ios(16.0))

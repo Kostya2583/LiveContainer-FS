@@ -32,6 +32,8 @@ struct LCAppSettingsView: View {
     
     // Location Spoofer is turned on with Premium only (FlekLocationSpoofer).
     @StateObject private var spooferSwitch = FlekLocationSpooferSwitch()
+    // Geode, for Geometry Dash (FlekGeode).
+    @StateObject private var geodeSwitch = FlekGeodeSwitch()
     // Updates of an app installed from FlekSt0re (FlekAppUpdates).
     @ObservedObject private var appUpdates = FlekAppUpdates.shared
     
@@ -143,7 +145,8 @@ struct LCAppSettingsView: View {
                     Text("lc.appSettings.launchWithJit".loc)
                 }
                 .disabled(model.uiIs32bit)
-                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit {
+                // With Geode on, Geode's own script is used (FlekGeode).
+                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit, !model.uiGeode {
                     let isBuiltinScript = model.jitLaunchScriptJs?.hasPrefix("/") ?? true
                         Picker(selection: $model.jitLaunchScriptJs) {
                             // The selection is optional, and a tag only matches
@@ -225,6 +228,30 @@ struct LCAppSettingsView: View {
                 }
             }
             
+            if FlekGeode.isGame(model.appInfo) {
+                Section {
+                    Toggle(isOn: geodeSwitch.binding(for: model)) {
+                        Text("lc.flek.geode".loc)
+                    }
+                    // TweakLoader is what loads it
+                    .disabled(model.uiDontInjectTweakLoader && model.uiDontLoadTweakLoader)
+                    if model.uiGeode {
+                        // The same setting as Launch with JIT above: without
+                        // it, the game is prepared for Geode before the launch
+                        // (FlekGeodeJITLess).
+                        Picker(selection: $model.uiIsJITNeeded) {
+                            Text("lc.flek.geode.mode.withoutJIT".loc).tag(false)
+                            Text("lc.flek.geode.mode.withJIT".loc).tag(true)
+                        } label: {
+                            Text("lc.flek.geode.mode".loc)
+                        }
+                        FlekGeodeStatusRow(geodeSwitch: geodeSwitch, app: model)
+                    }
+                } footer: {
+                    Text("lc.flek.geode.footer".loc)
+                }
+            }
+
             Section {
                 Toggle(isOn: $model.uiIsLocked) {
                     Text("lc.appSettings.lockApp".loc)

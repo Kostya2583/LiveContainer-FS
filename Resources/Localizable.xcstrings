@@ -17165,6 +17165,171 @@
         }
       }
     },
+    "lc.flek.geode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geode"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.download" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download Geode"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.downloading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading Geode…"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.error.damaged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geode's download was damaged. Try again."
+          }
+        }
+      }
+    },
+    "lc.flek.geode.error.download %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geode couldn't be downloaded: %@"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.error.jitLess %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geometry Dash couldn't be prepared for mods without JIT: %@. Choose With JIT under Geode in the game's settings to play with mods."
+          }
+        }
+      }
+    },
+    "lc.flek.geode.error.noExecutable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the game's Info.plist names no executable"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.error.noOriginal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the copy FlekDeck keeps of the game is missing. Reinstall Geometry Dash"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.error.unpack" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geode's download couldn't be unpacked."
+          }
+        }
+      }
+    },
+    "lc.flek.geode.error.unsupported %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geode doesn't support Geometry Dash %@. Turn Geode off in the game's settings to play without mods."
+          }
+        }
+      }
+    },
+    "lc.flek.geode.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loads Geode, the mod loader for Geometry Dash, and keeps it up to date. Without JIT, most mods work and no VPN has to stay on while you play. With JIT, all mods work, and FlekJIT's VPN stays on while you play."
+          }
+        }
+      }
+    },
+    "lc.flek.geode.mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.mode.withJIT" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With JIT"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.mode.withoutJIT" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without JIT"
+          }
+        }
+      }
+    },
+    "lc.flek.geode.version %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geode %@"
+          }
+        }
+      }
+    },
     "lc.flek.glass" : {
       "extractionState" : "manual",
       "localizations" : {
