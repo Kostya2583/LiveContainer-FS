@@ -100,6 +100,24 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         return label
     }()
 
+    /// The same red badge with an arrow in place of a count, on an installed
+    /// app whose update the user asked to see on its icon, in its settings
+    /// (FlekAppUpdates). A figure on an app's icon would read as messages
+    /// waiting.
+    private let updateArrowBadge: UIImageView = {
+        let iv = UIImageView()
+        iv.backgroundColor = .systemRed
+        iv.tintColor = .white
+        iv.contentMode = .center
+        iv.clipsToBounds = true
+        iv.isHidden = true
+        return iv
+    }()
+
+    /// The size the update badge's arrow was last drawn at: drawn again only
+    /// when the badge changes size.
+    private var updateArrowSize: CGFloat = 0
+
     /// Dimming overlay for `.installing` state (covers icon).
     private let installOverlay: UIView = {
         let v = UIView()
@@ -270,6 +288,9 @@ final class LCSpringboardIconCell: UICollectionViewCell {
     /// grows with the icon, and its figure's size as a share of that height.
     private static let badgeHeightFraction: CGFloat = 24.0 / 66.0
     private static let badgeFontFraction: CGFloat = 16.0 / 24.0
+    /// The update badge's arrow, as a share of the badge's height: about as
+    /// tall as a count's figure.
+    private static let updateArrowFraction: CGFloat = 12.0 / 24.0
 
     private static let deleteButtonSize: CGFloat = 24
     private static let cardCorner: CGFloat = 24
@@ -304,6 +325,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         contentView.addSubview(pairBadge)
         contentView.addSubview(pairPartnerIcon)
         contentView.addSubview(notificationBadge)
+        contentView.addSubview(updateArrowBadge)
         contentView.addSubview(deleteButton)
 
         // Install overlay on top of icon
@@ -481,6 +503,22 @@ final class LCSpringboardIconCell: UICollectionViewCell {
             height: countHeight
         )
         notificationBadge.layer.cornerRadius = countHeight / 2
+        // The update badge: as big as a count of one, in the same place.
+        updateArrowBadge.frame = CGRect(
+            x: iconX + iconS + overhang - countHeight,
+            y: contentY - overhang,
+            width: countHeight,
+            height: countHeight
+        )
+        updateArrowBadge.layer.cornerRadius = countHeight / 2
+        let arrowSize = (countHeight * Self.updateArrowFraction).rounded()
+        if arrowSize != updateArrowSize {
+            updateArrowSize = arrowSize
+            updateArrowBadge.image = UIImage(
+                systemName: "arrow.down",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: arrowSize, weight: .bold)
+            )
+        }
 
         let dbSize = Self.deleteButtonSize
         deleteButton.frame = CGRect(
@@ -530,6 +568,14 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         roundedCache.removeAllObjects()
     }
 
+    /// An installed app's icon is filed by when the app was installed as well
+    /// as where: an update keeps the folder, and its icon may be new.
+    private static func iconCacheKey(for app: LCAppModel, darkMode: Bool) -> String? {
+        guard let folder = app.appInfo.relativeBundlePath else { return nil }
+        let installed = app.appInfo.installationDate?.timeIntervalSince1970 ?? 0
+        return "app:\(folder):\(installed):\(app.uiIsShared):\(darkMode)"
+    }
+
     private static func roundedImage(_ image: UIImage?, size: CGFloat, radius: CGFloat,
                                      scale: CGFloat, cacheKey: String? = nil) -> UIImage? {
         guard let image, size > 0 else { return nil }
@@ -575,6 +621,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         pairPartnerIcon.isHidden = true
         pairPartnerIcon.image = nil
         setNotificationCount(0)
+        updateArrowBadge.isHidden = true
         installOverlay.isHidden = true
         spinnerRingView.isHidden = true
         stopSpinnerAnimation()
@@ -617,9 +664,11 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         if glassBackgroundView == nil || glass != cardIsGlass {
             setGlassBackground(glass: glass)
         }
-        // Only a built-in app carries a count. Worked out for every item, as a
-        // cell refreshed in place for another item must not keep the last one's.
+        // Only a built-in app carries a count, and only an installed app the
+        // update badge. Worked out for every item, as a cell refreshed in place
+        // for another item must not keep the last one's.
         var notificationCount = 0
+        updateArrowBadge.isHidden = true
         switch item {
         case .defaultApp(let kind):
             iconImageView.image = Self.roundedImage(UIImage(named: kind.iconAssetName),
@@ -629,6 +678,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
                                                     cacheKey: "builtin:\(kind.iconAssetName)")
             setName(kind.title, shared: false)
             notificationCount = kind.badgeCount(in: DataManager.shared.model)
+            hideInstallProgress()
             isPlaceholderCell = false
 
         case .installed(let app):
@@ -636,7 +686,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
                                                     size: iconSize,
                                                     radius: iconCornerRadius,
                                                     scale: FlekTheme.screen.scale,
-                                                    cacheKey: (app.appInfo.relativeBundlePath).map { "app:\($0):\(app.uiIsShared):\(darkMode)" })
+                                                    cacheKey: Self.iconCacheKey(for: app, darkMode: darkMode))
             setName(app.appInfo.displayName(), shared: app.uiIsShared)
             showBadges(for: app)
             isPlaceholderCell = false
@@ -648,6 +698,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         case .placeholder:
             iconImageView.image = nil
             setName(nil, shared: false)
+            hideInstallProgress()
             contentView.alpha = 0
             glassBackgroundView?.isHidden = true
             isUserInteractionEnabled = false
@@ -711,6 +762,29 @@ final class LCSpringboardIconCell: UICollectionViewCell {
     private func showBadges(for app: LCAppModel) {
         singleBadge.isHidden = !FlekLaunchModeStore.shared.showsSingleBadge(for: app)
         jitBadge.isHidden = !app.uiIsJITNeeded
+        showUpdate(of: app)
+    }
+
+    /// An install that replaces the app, an update among them, shows over its
+    /// own icon as a new app's does on a tile of its own, and one that failed
+    /// shows the failed mark until it is tapped. The update badge makes way
+    /// for either.
+    private func showUpdate(of app: LCAppModel) {
+        guard let folder = app.appInfo.relativeBundlePath,
+              let update = LCInstallQueue.shared.installShown(on: folder) else {
+            // Also what an install's own tile left on a cell refreshed in place
+            // for the app it became.
+            hideInstallProgress()
+            updateArrowBadge.isHidden = !FlekAppUpdates.shared.showsIconBadge(for: app)
+            return
+        }
+        updateArrowBadge.isHidden = true
+        showInstallProgress(update.installState)
+    }
+
+    private func hideInstallProgress() {
+        installOverlay.isHidden = true
+        stopSpinnerAnimation()
     }
 
     /// The pair row under the title: the link, and the icon of the app this
@@ -740,7 +814,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         switch item {
         case .installed(let app):
             return roundedImage(app.appInfo.iconIsDarkIcon(darkMode), size: size, radius: radius, scale: scale,
-                                cacheKey: (app.appInfo.relativeBundlePath).map { "app:\($0):\(app.uiIsShared):\(darkMode)" })
+                                cacheKey: iconCacheKey(for: app, darkMode: darkMode))
         case .defaultApp(let kind):
             return roundedImage(UIImage(named: kind.iconAssetName), size: size, radius: radius, scale: scale,
                                 cacheKey: "builtin:\(kind.iconAssetName)")
@@ -751,8 +825,14 @@ final class LCSpringboardIconCell: UICollectionViewCell {
 
     /// Update just the install state (progress/icon) without full reconfigure.
     func updateInstallState() {
-        guard case .installing(let inst) = configuredItem else { return }
-        configureInstallState(inst.installState)
+        switch configuredItem {
+        case .installing(let inst):
+            configureInstallState(inst.installState)
+        case .installed(let app):
+            showUpdate(of: app)
+        default:
+            break
+        }
     }
 
     private func configureInstallState(_ state: FlekInstallState) {
@@ -790,7 +870,12 @@ final class LCSpringboardIconCell: UICollectionViewCell {
             iconImageView.image = nil
         }
 
-        // Show overlay
+        showInstallProgress(state)
+    }
+
+    /// The dimming and the progress over the icon: an install's own tile, or
+    /// an installed app's icon while it is being updated.
+    private func showInstallProgress(_ state: FlekInstallState) {
         installOverlay.isHidden = false
 
         if state.failed {
@@ -982,11 +1067,12 @@ final class LCSpringboardIconCell: UICollectionViewCell {
             container.addSubview(snap)
         }
 
-        // 3. Notification badge, over the icon's corner
-        if !notificationBadge.isHidden,
-           let snap = notificationBadge.snapshotView(afterScreenUpdates: true) {
-            snap.frame = notificationBadge.frame
-            container.addSubview(snap)
+        // 3. Notification badge, over the icon's corner, or the update badge
+        for badge in [notificationBadge, updateArrowBadge] as [UIView] where !badge.isHidden {
+            if let snap = badge.snapshotView(afterScreenUpdates: true) {
+                snap.frame = badge.frame
+                container.addSubview(snap)
+            }
         }
 
         // 4. Name label

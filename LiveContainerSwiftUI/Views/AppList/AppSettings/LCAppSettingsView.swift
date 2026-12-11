@@ -32,6 +32,8 @@ struct LCAppSettingsView: View {
     
     // Location Spoofer is turned on with Premium only (FlekLocationSpoofer).
     @StateObject private var spooferSwitch = FlekLocationSpooferSwitch()
+    // Updates of an app installed from FlekSt0re (FlekAppUpdates).
+    @ObservedObject private var appUpdates = FlekAppUpdates.shared
     
     init(model: LCAppModel) {
         self.appInfo = model.appInfo
@@ -244,6 +246,20 @@ struct LCAppSettingsView: View {
                 if model.uiIsLocked {
                     Text("lc.appSettings.hideAppDesc".loc)
                         .transition(.opacity.combined(with: .slide))
+                }
+            }
+
+            // Only an app FlekSt0re installed has updates to badge.
+            if model.appInfo.flekCatalogRecord != nil {
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { model.appInfo.flekUpdateBadge },
+                        set: { appUpdates.setIconBadge($0, for: model) }
+                    )) {
+                        Text("lc.flek.updates.badge".loc)
+                    }
+                } footer: {
+                    Text("lc.flek.updates.badge.footer".loc)
                 }
             }
             

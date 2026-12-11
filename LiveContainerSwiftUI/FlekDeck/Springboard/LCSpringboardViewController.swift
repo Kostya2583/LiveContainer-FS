@@ -119,6 +119,8 @@ final class LCSpringboardViewController: UIViewController {
                         }
                     }
                 }
+            } else {
+                replaceItemValues(pending)
             }
             pendingItems = nil
         }
@@ -545,8 +547,23 @@ final class LCSpringboardViewController: UIViewController {
         let newSet = Set(pending.map(\.id))
         if currentSet != newSet {
             updateItems(pending)
+        } else {
+            replaceItemValues(pending)
         }
         pendingItems = nil
+    }
+
+    /// Puts each item's latest value in place of the one with the same id,
+    /// where no tile came or went. An app updated in place is a new model in
+    /// the same tile, and a tap or a menu must reach that one, not the model
+    /// it replaced. The order and the pages stay as the grid has them.
+    func replaceItemValues(_ newItems: [FlekHomeItem]) {
+        let latest = Dictionary(newItems.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        flatItems = flatItems.map { latest[$0.id] ?? $0 }
+        pages = pages.map { page in page.map { latest[$0.id] ?? $0 } }
+        for cell in outerCollectionView.visibleCells {
+            (cell as? LCSpringboardPageCell)?.replaceItemValues(latest)
+        }
     }
 
     // MARK: - Install state update

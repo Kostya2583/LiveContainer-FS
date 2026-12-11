@@ -113,6 +113,8 @@ struct LCTabView: View {
             FlekMobileDataShortcut.shared.turnMobileDataBackOn()
             // The VPN goes off once JIT is on for an app in a window.
             FlekJITVPNWatch.shared.start()
+            // Newer releases of the apps FlekSt0re installed, at most daily.
+            FlekAppUpdates.shared.checkIfDue()
             await verifyAccess()
         }
         .onReceive(pub) { out in
@@ -153,6 +155,9 @@ struct LCTabView: View {
             Task {
                 await FlekPremium.confirmPendingPurchase()
             }
+            // Like the access check, at most once a day: every other return
+            // to the app asks nothing.
+            FlekAppUpdates.shared.checkIfDue()
         }
         .onOpenURL { url in
             dispatchURL(url: url)

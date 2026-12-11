@@ -18,11 +18,18 @@ struct FlekInstallIcon: View {
     let state: FlekInstallState
     var size: CGFloat
     var corner: CGFloat
+    /// The installed app's own icon, for an update of it: drawn in place of
+    /// the catalog's, so the progress is over the icon the user knows.
+    var image: UIImage? = nil
 
     var body: some View {
         ZStack {
             Group {
-                if let urlStr = state.iconURL, let url = URL(string: urlStr) {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else if let urlStr = state.iconURL, let url = URL(string: urlStr) {
                     KFImage(url)
                         // Not pulsing: the ring and percentage drawn over this
                         // are already moving.

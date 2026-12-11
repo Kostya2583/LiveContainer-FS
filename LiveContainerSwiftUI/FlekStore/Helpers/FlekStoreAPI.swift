@@ -12,4 +12,11 @@
 
 enum FlekStoreAPI {
     static let base = "https://nestapi.flekstore.com"
+
+    /// Older versions of FlekSt0re's apps, a Premium feature: an app's list
+    /// (/app-versions/{app_id}) and each version's download link
+    /// (/app-versions/{version_id}/get-ipa-url). Only a server that isn't
+    /// public yet has them, so the address isn't in the code
+    /// (FlekDevServers): a build without one has no version menu.
+    static let versionsBase = FlekDevServers.address(for: "versions")
 }

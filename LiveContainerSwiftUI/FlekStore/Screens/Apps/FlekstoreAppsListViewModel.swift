@@ -518,7 +518,8 @@ class FlekstoreAppsListViewModel: ObservableObject {
                 app_size: release?.size ?? app.size,
                 app_date: release?.date ?? app.versionDate,
                 app_downloads: app.downloads,
-                app_screenshots: app.screenshotURLs.isEmpty ? nil : app.screenshotURLs
+                app_screenshots: app.screenshotURLs.isEmpty ? nil : app.screenshotURLs,
+                app_bundle_id: app.bundleIdentifier
             )
         }
     }

@@ -15856,6 +15856,17 @@
         }
       }
     },
+    "lc.flek.advanced.installCopy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Copy"
+          }
+        }
+      }
+    },
     "lc.flek.advanced.intro" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15863,6 +15874,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "These apply to this installation only. Leave a field empty to keep what the app already uses."
+          }
+        }
+      }
+    },
+    "lc.flek.advanced.introCopy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These apply to a new copy, installed beside the one you have. Leave a field empty to keep what the app already uses."
           }
         }
       }
@@ -19959,6 +19981,28 @@
         }
       }
     },
+    "lc.flek.premium.offer.versions.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install earlier versions of FlekSt0re apps."
+          }
+        }
+      }
+    },
+    "lc.flek.premium.offer.versions.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any version. Not just the latest."
+          }
+        }
+      }
+    },
     "lc.flek.premium.promptMessage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21132,6 +21176,292 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Install Profile to Get UDID"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.badge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Badge"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.badge.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows a badge on the app's icon when an update is available."
+          }
+        }
+      }
+    },
+    "lc.flek.updates.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Update"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.closeFirst %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close %@ to update it"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.collapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Failed"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.failedGeneric" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not be updated."
+          }
+        }
+      }
+    },
+    "lc.flek.updates.notFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update not found. Try again later."
+          }
+        }
+      }
+    },
+    "lc.flek.updates.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.replaceEnds %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replacing %@ stops its FlekSt0re updates."
+          }
+        }
+      }
+    },
+    "lc.flek.updates.skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip This Version"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.update" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.updateAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update All"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.version %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        }
+      }
+    },
+    "lc.flek.updates.wait" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for the update to finish."
+          }
+        }
+      }
+    },
+    "lc.flek.versions.closeFirst %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close %@ to install this version"
+          }
+        }
+      }
+    },
+    "lc.flek.versions.copy %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "lc.flek.versions.latest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest"
+          }
+        }
+      }
+    },
+    "lc.flek.versions.latest %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Latest)"
+          }
+        }
+      }
+    },
+    "lc.flek.versions.linkFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version can’t be downloaded right now. Try again later."
+          }
+        }
+      }
+    },
+    "lc.flek.versions.older" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Older Versions (Premium)"
+          }
+        }
+      }
+    },
+    "lc.flek.versions.premium.needed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installing an older version is a Premium feature."
+          }
+        }
+      }
+    },
+    "lc.flek.versions.whichCopy %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace which copy with %@?"
+          }
+        }
+      }
+    },
+    "lc.flek.versions.whichCopy.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy keeps its data and settings."
           }
         }
       }

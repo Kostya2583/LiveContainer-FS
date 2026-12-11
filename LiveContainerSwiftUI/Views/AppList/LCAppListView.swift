@@ -95,12 +95,24 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     @State var errorInfo = ""
     /// The failed install the user tapped, driving the failed-install alert.
     @State private var failedInstallItem: InstallItem?
+    /// A failed update of an installed app, tapped on its icon: says why, and
+    /// offers to try again.
+    @State private var failedUpdate: InstallItem?
     
     // ipa installing stuff
     @ObservedObject var installQueue = LCInstallQueue.shared
+    /// Watched for the count on the FlekSt0re icon, which the springboard reads
+    /// whenever this view is drawn again.
+    @ObservedObject private var appUpdates = FlekAppUpdates.shared
+    /// Why an update asked for from here couldn't start, while that is shown.
+    @State private var updateNotice: String?
     @State private var homeScrollToPage: Int?
     
     @State var installOptions: [AppReplaceOption]
+    /// Said with the replace question, under its usual text: which of the apps
+    /// it offers to replace FlekSt0re updates, which replacing one with a build
+    /// from elsewhere stops.
+    @State private var installReplaceNote: String?
     @StateObject var installReplaceAlert = AlertHelper<AppReplaceOption>()
     @StateObject var bundleIdInput = InputHelper()
     
@@ -133,6 +145,8 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     /// A URL or URL scheme the Installer handed on, to be opened once its
     /// page has gone: nothing can be presented over it while it is up.
     @State private var linkAfterInstaller: String?
+    /// The installed app the Installer asked to open (by folder), likewise.
+    @State private var appAfterInstaller: String?
     @State private var showSearch = false
     @State private var installerPreselectFlekstore = false
     @State private var installerPreselectRepoURL: String?
@@ -456,12 +470,18 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     darkModeIcon: darkModeIcon,
                     onSelect: { app in handleHomeTap(.installed(app)) },
                     contextMenu: { app in AnyView(installedContextMenu(app)) },
-                    onInstallStoreApp: { app in
+                    onInstallStoreApp: { app, isFlekstore in
                         installQueue.enqueue(
                             url: app.install_url,
                             name: app.app_name,
-                            iconURL: app.app_icon
+                            iconURL: app.app_icon,
+                            catalog: isFlekstore ? FlekCatalogRef(flekstoreRow: app) : nil,
+                            bundleID: app.app_bundle_id
                         )
+                    },
+                    installedFromCatalog: appUpdates.installedByCatalogID(in: sharedModel),
+                    onUpdateStoreApp: { app, row in
+                        Task { await startHomeUpdate(of: app, to: .row(row)) }
                     },
                     onOpenStoreApp: { request in
                         // The installer picks the page up from here, so that a
@@ -547,6 +567,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             if let link = linkAfterInstaller {
                 linkAfterInstaller = nil
                 Task { await openWebView(urlString: link) }
+            }
+            if let folder = appAfterInstaller {
+                appAfterInstaller = nil
+                openInstalledApp(folder: folder)
             }
         }) {
             FlekMinimizingCover(
@@ -776,7 +800,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 Text("lc.appList.abortInstallation".loc)
             })
         } message: {
-            Text("lc.appList.installReplaceTip".loc)
+            Text(installReplaceMessage)
         }
         .alert("lc.webView.runApp".loc, isPresented: $runWhenMultitaskAlert.show) {
             Button(role: .destructive) {
@@ -911,6 +935,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 Task { await openWebView(urlString: link) }
             }
         }
+        .modifier(FlekUpdateHandoff(notice: $updateNotice, failedUpdate: $failedUpdate,
+                                    openInstalledApp: openInstalledAppFromInstaller(folder:),
+                                    retryUpdate: retryFailedUpdate(_:),
+                                    rebuildHomeItems: rebuildOrderedHomeItems))
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.InstallAppNotification)) { obj in
             if let obj2 = obj.object as? [String: Any], let installUrl = obj2["url"] as? URL {
                 installFromUrl(urlStr: installUrl.absoluteString)
@@ -1178,10 +1206,13 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
 
         // Place installing indicators for each active queue item.
         // Each item reclaims its previously-persisted slot (keyed by UUID)
-        // so positions stay stable across rebuilds.
+        // so positions stay stable across rebuilds. An install that replaces
+        // an installed app, an update among them, takes none: it shows on that
+        // app's own icon (`InstallItem.target`).
         var newInstallScrollIdx: Int?
         var didPlaceInstalling = false
-        for item in installQueue.activeItems {
+        let installedFolders = Set((sharedModel.apps + sharedModel.hiddenApps).compactMap { $0.appInfo.relativeBundlePath })
+        for item in installQueue.activeItems where !(item.target.map(installedFolders.contains) ?? false) {
             let itemKey = "installing.\(item.id)"
             let isInstallingSlot: (FlekHomeItem) -> Bool = { homeItem in
                 if case .placeholder(let id) = homeItem { return id == itemKey }
@@ -1349,6 +1380,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 }
             }
         case .installed(let app):
+            if let update = updateShown(on: app) {
+                // It opens once its update is done.
+                if update.isFailed { failedUpdate = update }
+                return
+            }
             FlekLaunchTracker.shared.markLaunched(app)
             let mode = FlekLaunchModeStore.shared.mode(for: app)
             // Only ask where a parallel launch is actually possible. `launchHomeApp`
@@ -1627,6 +1663,18 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     /// paired with another also has the app it opens beside, and Unpair; one
     /// that is not has Pair With, wherever two apps can ever go side by side.
     func homeUIMenu(for item: FlekHomeItem) -> UIMenu? {
+        // An app being updated has only its update to stop.
+        if case .installed(let app) = item, let update = updateShown(on: app), !update.isFailed {
+            guard update.phase != .installing else { return nil }
+            let cancel = UIAction(
+                title: (update.replacing != nil ? "lc.flek.updates.cancel" : "lc.flek.cancelInstall").loc,
+                image: UIImage(systemName: FlekSymbol.cancelDownload),
+                attributes: .destructive
+            ) { _ in
+                LCInstallQueue.shared.cancel(update)
+            }
+            return UIMenu(title: "", children: [cancel])
+        }
         let menu = homeUIMenuItems(for: item)
         var added: [UIMenuElement] = []
         if #available(iOS 16.0, *), let split = openInSplitViewAction(for: item) { added.append(split) }
@@ -1736,6 +1784,9 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         case .defaultApp(let kind):
             openInternalPageForKind(kind)
         case .installed(let app):
+            // Not while its update is under way, which would replace it under
+            // the window.
+            if let update = updateShown(on: app), !update.isFailed { return }
             FlekLaunchTracker.shared.markLaunched(app)
             Task { await launchHomeApp(app, parallel: true) }
         default:
@@ -1910,9 +1961,128 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             Task { await requestUninstall(app) }
         }
 
-        let children: [UIMenuElement] = [launchGroup, addToHomeScreen, lockToggle, settings, moveCards, uninstall]
+        var children: [UIMenuElement] = [launchGroup, addToHomeScreen, lockToggle, settings, moveCards, uninstall]
 
-        return UIMenu(title: "", children: children)
+        // A newer release in FlekSt0re comes first, as the thing to do.
+        if let update = appUpdates.update(for: app) {
+            let updateAction = UIAction(
+                title: "lc.flek.updates.update".loc,
+                subtitle: String(format: "lc.flek.updates.version %@".loc, update.release.version),
+                image: UIImage(systemName: "arrow.down.circle")
+            ) { [self] _ in
+                Task { await startHomeUpdate(of: app, to: .release(update)) }
+            }
+            children.insert(updateAction, at: 0)
+        }
+
+        // For trying updates out, in Developer Mode (five taps on the version
+        // in Settings), on an app FlekSt0re installed.
+        if sharedModel.developerMode, app.appInfo.flekCatalogRecord != nil {
+            children.append(UIAction(title: "Pretend Outdated", image: UIImage(systemName: "ladybug")) { _ in
+                Task { await FlekAppUpdates.shared.pretendOutdated(app) }
+            })
+        }
+
+        // The version the app itself says it is, over the menu: the one place
+        // on the home screen that shows it, as the list layout does under the
+        // name. Kept by homeUIMenu as Split View items are added.
+        let version = app.appInfo.version()?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let title = version.isEmpty ? "" : String(format: "lc.flek.updates.version %@".loc, version)
+        return UIMenu(title: title, children: children)
+    }
+
+    /// What an update asked for on the home screen or in its search goes to.
+    private enum HomeUpdateTarget {
+        /// The newer release a check found.
+        case release(FlekAppUpdates.Update)
+        /// The release one of FlekSt0re's rows in search shows.
+        case row(FSAppModel)
+    }
+
+    /// Starts an update asked for on the home screen or in its search, and says
+    /// why where it can't start.
+    @MainActor
+    private func startHomeUpdate(of app: LCAppModel, to target: HomeUpdateTarget) async {
+        let result: FlekAppUpdates.UpdateStart
+        var named = app
+        switch target {
+        case .release(let update):
+            result = await appUpdates.startUpdate(update)
+        case .row(let row):
+            // Every copy of the row's app that is behind it, as in the Installer.
+            guard let problem = await appUpdates.startUpdates(toRow: row, in: sharedModel) else { return }
+            result = problem.result
+            named = problem.app
+        }
+        switch result {
+        case .started:
+            break
+        case .appIsOpen:
+            updateNotice = String(format: "lc.flek.updates.closeFirst %@".loc, named.appInfo.displayName() ?? "")
+        case .notFound:
+            updateNotice = "lc.flek.updates.notFound".loc
+        }
+    }
+
+    /// Open, on an installed app's row or page in the Installer. Where the
+    /// Installer is a window, the app opens in a window of its own over it and
+    /// the Installer stays. The full-screen Installer, where there are no
+    /// windows, is closing as this arrives: the app opens once it has gone.
+    private func openInstalledAppFromInstaller(folder: String) {
+        if showInstallerCover {
+            appAfterInstaller = folder
+            return
+        }
+        guard #available(iOS 16.0, *),
+              let app = (sharedModel.apps + sharedModel.hiddenApps)
+                .first(where: { $0.appInfo.relativeBundlePath == folder }) else { return }
+        openHomeItemInWindow(.installed(app))
+    }
+
+    /// The replace question's text, with the FlekSt0re note where there is one.
+    private var installReplaceMessage: String {
+        let tip = "lc.appList.installReplaceTip".loc
+        guard let installReplaceNote else { return tip }
+        return tip + "\n\n" + installReplaceNote
+    }
+
+    /// The install the app's icon shows, an update or another install that
+    /// replaces it: one under way, or one that failed and hasn't been dismissed.
+    private func updateShown(on app: LCAppModel) -> InstallItem? {
+        app.appInfo.relativeBundlePath.flatMap { installQueue.installShown(on: $0) }
+    }
+
+    /// Stops the app's update before the app is deleted, or the download would
+    /// install it again. One being installed can't be stopped, and finishes.
+    private func stopUpdate(before app: LCAppModel) throws {
+        guard let update = updateShown(on: app) else { return }
+        if update.isFailed {
+            installQueue.dismissFailed(update)
+        } else if update.phase == .installing {
+            throw "lc.flek.updates.wait".loc
+        } else {
+            installQueue.cancel(update)
+        }
+    }
+
+    /// Try Again, on a failed install shown on its app's icon: the same one,
+    /// once more, unless the app has been opened since.
+    private func retryFailedUpdate(_ failed: InstallItem) {
+        let app = failed.target.flatMap { folder in
+            (sharedModel.apps + sharedModel.hiddenApps).first { $0.appInfo.relativeBundlePath == folder }
+        }
+        if let app, FlekAppUpdates.isOpen(app) {
+            updateNotice = String(format: "lc.flek.updates.closeFirst %@".loc, app.appInfo.displayName() ?? "")
+            return
+        }
+        installQueue.retry(failed)
+    }
+
+    /// Opens an installed app the Installer asked for, as a tap on its icon does.
+    private func openInstalledApp(folder: String) {
+        guard let app = (sharedModel.apps + sharedModel.hiddenApps)
+            .first(where: { $0.appInfo.relativeBundlePath == folder }) else { return }
+        handleHomeTap(.installed(app))
     }
 
     @ViewBuilder
@@ -1933,7 +2103,20 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 }
             }
         case .installed(let app):
-            installedContextMenu(app)
+            if let update = updateShown(on: app), !update.isFailed {
+                // An app being updated has only its update to stop, and only
+                // until it is being installed.
+                if update.phase != .installing {
+                    Button(role: .destructive) {
+                        installQueue.cancel(update)
+                    } label: {
+                        Label((update.replacing != nil ? "lc.flek.updates.cancel" : "lc.flek.cancelInstall").loc,
+                              systemImage: FlekSymbol.cancelDownload)
+                    }
+                }
+            } else {
+                installedContextMenu(app)
+            }
         case .installing, .placeholder:
             EmptyView()
         }
@@ -1978,6 +2161,20 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
 
     @ViewBuilder
     private func installedContextMenu(_ app: LCAppModel) -> some View {
+        // A newer release in FlekSt0re comes first, as the thing to do.
+        if let update = appUpdates.update(for: app) {
+            Button {
+                Task { await startHomeUpdate(of: app, to: .release(update)) }
+            } label: {
+                Label {
+                    Text("lc.flek.updates.update".loc)
+                    Text(String(format: "lc.flek.updates.version %@".loc, update.release.version))
+                } icon: {
+                    Image(systemName: "arrow.down.circle")
+                }
+            }
+        }
+
         // Fixed grid symbols; the menu stays open on tap (launchModeVersion +
         // menuActionDismissBehavior) so multiple picks behave like the grid.
         launchModeControls(app)
@@ -2037,6 +2234,15 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             Task { await requestUninstall(app) }
         } label: {
             Label("lc.appBanner.uninstall".loc, systemImage: "trash")
+        }
+
+        // For trying updates out, as in the grid's menu.
+        if sharedModel.developerMode, app.appInfo.flekCatalogRecord != nil {
+            Button {
+                Task { await FlekAppUpdates.shared.pretendOutdated(app) }
+            } label: {
+                Label("Pretend Outdated", systemImage: "ladybug")
+            }
         }
     }
 
@@ -2120,10 +2326,12 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 // is not going to honour.
                 try app.checkCanConvertToPrivate(sharedModel: sharedModel)
                 guard let r = await homeSharedUninstallAlert.open(), r else { return }
+                try stopUpdate(before: app)
                 // Its tweak folder stays where it is: the app is on its way out,
                 // and the shared copy may be another shared app's too.
                 try app.convertToPrivate(sharedModel: sharedModel, movingTweakFolder: false)
             }
+            try stopUpdate(before: app)
 
             var doRemoveFolder = false
             if !app.appInfo.containers.isEmpty {
@@ -2358,14 +2566,21 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         }
         item.resolvedName = newAppInfo.displayName()
 
+        // Whether this install said which bundle ID the app gets. One that
+        // didn't keeps the ID given to a copy it replaces.
+        var choseBundleId = false
         // A bundle ID chosen on the app's page. Goes through LCAppInfo rather
         // than the plist directly, so the original is recorded the way
         // LiveContainer expects.
         if let chosenBundleId = item.overrides?.bundleID?.trimmingCharacters(in: .whitespacesAndNewlines),
            !chosenBundleId.isEmpty {
             newAppInfo.overrideBundleIdentifier(chosenBundleId)
-        } else if !item.is32BitSupport, LCUtils.appGroupUserDefault.bool(forKey: "LCCustomBundleIdEnabled") {
-            // Show bundle ID customization if enabled in settings
+            choseBundleId = true
+        } else if !item.is32BitSupport, item.replacing == nil,
+                  LCUtils.appGroupUserDefault.bool(forKey: "LCCustomBundleIdEnabled") {
+            // Show bundle ID customization if enabled in settings. Not for an
+            // update, which keeps the app's ID.
+            choseBundleId = true
             guard let chosenBundleId = await bundleIdInput.open(
                 initVal: newAppInfo.bundleIdentifier()!
             ) else {
@@ -2377,6 +2592,21 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 newAppInfo.overrideBundleIdentifier(trimmed)
             }
         }
+
+        // An update names the app it replaces (FlekAppUpdates). It takes that
+        // app's place without asking, as long as the new bundle is the same
+        // app: the same bundle ID, once a custom one the app was given is put
+        // back on it.
+        let updateTarget = item.replacing.flatMap { folder in
+            (sharedModel.apps + sharedModel.hiddenApps + sharedModel.arm32EmuApps)
+                .first { $0.appInfo.relativeBundlePath == folder }
+        }
+        if let updateTarget, !choseBundleId {
+            FlekInstallOverrides.keepCustomBundleId(of: updateTarget.appInfo, in: newAppInfo)
+        }
+        let replacesTarget = updateTarget.map {
+            $0.appInfo.bundleIdentifier() == newAppInfo.bundleIdentifier()
+        } ?? false
 
         var appRelativePath = "\(newAppInfo.bundleIdentifier()!.sanitizeNonACSII()).app"
         var outputFolder = LCPath.bundlePath.appendingPathComponent(appRelativePath)
@@ -2412,7 +2642,19 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             
         }
         
-        if fm.fileExists(atPath: outputFolder.path) || sameBundleIdApp.count > 0 {
+        // A copy given another bundle ID at install is still this app: offered
+        // for replacing too, rather than the reinstall landing beside it as a
+        // second copy. Replacing it keeps its ID (see below).
+        if !choseBundleId, updateTarget == nil {
+            let visible = sharedModel.apps + sharedModel.arm32EmuApps
+                + (sharedModel.isHiddenAppUnlocked ? sharedModel.hiddenApps : [])
+            sameBundleIdApp += visible.filter { app in
+                !sameBundleIdApp.contains(app)
+                    && FlekInstallOverrides.originalBundleId(of: app.appInfo) == newAppInfo.bundleIdentifier()
+            }
+        }
+
+        if fm.fileExists(atPath: outputFolder.path) || sameBundleIdApp.count > 0 || replacesTarget {
             // Sanitised like the first-install name above: this becomes the app's
             // relativeBundlePath, which is interpolated straight into
             // flekdeck://livecontainer-launch?bundle-name=… URLs, so a
@@ -2427,7 +2669,16 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             }
             
             let installOptionChosen: AppReplaceOption
-            if item.is32BitSupport {
+            if let updateTarget, replacesTarget {
+                // An update, asked for on this very app.
+                installOptionChosen = AppReplaceOption(isReplace: true,
+                                                       nameOfFolderToInstall: updateTarget.appInfo.relativeBundlePath,
+                                                       appToReplace: updateTarget)
+            } else if item.isCopy {
+                // A copy beside the one there is, asked for as one: the new
+                // folder, without asking.
+                installOptionChosen = AppReplaceOption(isReplace: false, nameOfFolderToInstall: appRelativePath)
+            } else if item.is32BitSupport {
                 // 32-bit support takes the place of the copy there was, as an
                 // update does, without asking: it was asked for to open an app,
                 // not to be put anywhere in particular. A folder left behind with
@@ -2439,6 +2690,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     installOptionChosen = AppReplaceOption(isReplace: true, nameOfFolderToInstall: outputFolder.lastPathComponent)
                 }
             } else {
+                // An app FlekSt0re updates, replaced by a build from anywhere
+                // else, is FlekSt0re's to update no more: its record goes with
+                // it (below). One from FlekSt0re keeps it.
+                installReplaceNote = item.catalog == nil
+                    ? FlekAppUpdates.endsUpdatesNote(replacing: sameBundleIdApp) : nil
                 guard let chosen = await installReplaceAlert.open() else {
                     // user cancelled
                     throw CancellationError()
@@ -2453,6 +2709,19 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             }
             appRelativePath = installOptionChosen.nameOfFolderToInstall
             appToReplace = installOptionChosen.appToReplace
+            // From here the install shows over the app it replaces, or on a
+            // tile of its own as a new app.
+            installQueue.setTarget(appToReplace?.appInfo.relativeBundlePath, of: item)
+            // Open in a window, or opened while this downloaded, the app would
+            // break as its bundle is replaced under it. Asked before anything
+            // is moved.
+            if let appToReplace, FlekAppUpdates.isOpen(appToReplace) {
+                throw String(format: "lc.flek.updates.closeFirst %@".loc, appToReplace.appInfo.displayName() ?? "")
+            }
+            // The bundle ID the replaced copy was given goes on with it.
+            if let appToReplace, !choseBundleId {
+                FlekInstallOverrides.keepCustomBundleId(of: appToReplace.appInfo, in: newAppInfo)
+            }
             // Nothing to move aside when the entry being replaced has already lost
             // its folder — reinstalling over such a leftover is how the user gets
             // rid of it, so it must not fail the way removing a missing folder did.
@@ -2471,6 +2740,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 try? fm.removeItem(at: replacedBundleBackup!)
                 try fm.moveItem(at: outputFolder, to: replacedBundleBackup!)
             }
+        }
+        // A new app, whatever was expected of it: a tile of its own.
+        if appToReplace == nil {
+            installQueue.setTarget(nil, of: item)
         }
         // An update keeps the icon and name chosen for the copy it replaces,
         // unless this install chose its own.
@@ -2565,6 +2838,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             finalNewApp.jitLaunchScriptName = appToReplace.appInfo.jitLaunchScriptName
             finalNewApp.multitaskSpecified = appToReplace.appInfo.multitaskSpecified
             finalNewApp.classicMode = appToReplace.appInfo.classicMode
+            finalNewApp.flekUpdateBadge = appToReplace.appInfo.flekUpdateBadge
             finalNewApp.autoSaveDisabled = false
             finalNewApp.save()
         } else {
@@ -2580,6 +2854,12 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         if finalNewApp.bundleIdentifier()?.localizedCaseInsensitiveContains("whatsapp") ?? false {
             finalNewApp.fixLocalNotification = true
         }
+        // Where in FlekSt0re's catalog this copy came from, for its updates.
+        // Saved with the installation date just below. A copy installed any
+        // other way has none, since it may not be the catalog's build.
+        finalNewApp.setFlekCatalogRecord(item.catalog.map {
+            FlekCatalogRecord(ref: FlekAppUpdates.shared.freshest($0), installURL: $0.catalogLink ?? item.url)
+        })
         finalNewApp.installationDate = Date.now
         // Detect (once) whether this is a game and cache it, so the launch-time
         // check is a cheap flag read instead of a per-tap bundle scan. Runs off
@@ -2628,6 +2908,9 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     sharedModel.apps.removeAll { $0 == appToReplace }
                     sharedModel.apps.append(newAppModel)
                 }
+                // There is no tile of the install's own whose end to wait
+                // for: the app's tile takes the new copy now.
+                rebuildOrderedHomeItems()
                 
             } else {
                 let newAppModel = LCAppModel(appInfo: finalNewApp, delegate: self)
@@ -3153,6 +3436,59 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
 extension View {
     func apply<V: View>(@ViewBuilder _ block: (Self) -> V) -> V { block(self) }
 }
+
+/// The Installer's Open on an installed app, the notice for an update that
+/// couldn't start, and a failed update tapped on its app's icon. A modifier of
+/// its own: `body`'s chain of modifiers is long enough that two more there were
+/// beyond what the type checker would take.
+private struct FlekUpdateHandoff: ViewModifier {
+    @Binding var notice: String?
+    @Binding var failedUpdate: InstallItem?
+    /// The folder of the app to open.
+    var openInstalledApp: (String) -> Void
+    var retryUpdate: (InstallItem) -> Void
+    var rebuildHomeItems: () -> Void
+
+    /// An update's failure is called one; any other install's, an install's.
+    private var isUpdate: Bool { failedUpdate?.replacing != nil }
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .flekOpenInstalledApp)) { notification in
+                guard let folder = notification.object as? String else { return }
+                openInstalledApp(folder)
+            }
+            // An install that turned out to replace an app on the home screen
+            // goes on over its icon, and one that turned out to be a new app
+            // gets a tile of its own.
+            .onReceive(LCInstallQueue.shared.targetChanged) { _ in
+                rebuildHomeItems()
+            }
+            .alert(notice ?? "", isPresented: Binding(
+                get: { notice != nil },
+                set: { if !$0 { notice = nil } }
+            )) {
+                Button("lc.common.ok".loc, role: .cancel) {}
+            }
+            // OK puts the app's icon back as it was; the update is still
+            // offered wherever it was.
+            .alert((isUpdate ? "lc.flek.updates.failed" : "lc.flek.installFailedTitle").loc, isPresented: Binding(
+                get: { failedUpdate != nil },
+                set: { if !$0 { failedUpdate = nil } }
+            ), presenting: failedUpdate) { item in
+                Button("lc.flek.retry".loc) {
+                    retryUpdate(item)
+                }
+                Button("lc.common.ok".loc, role: .cancel) {
+                    LCInstallQueue.shared.dismissFailed(item)
+                }
+            } message: { item in
+                Text(item.installState.errorMessage
+                     ?? (item.replacing != nil ? "lc.flek.updates.failedGeneric" : "lc.flek.installFailedGeneric").loc)
+            }
+    }
+}
+
 /// Unlocks rotation when any overlay is presented over the springboard,
 /// re-locks to portrait when the bare springboard is visible.
 private struct OrientationLockModifier: ViewModifier {

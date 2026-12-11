@@ -114,6 +114,25 @@ struct FlekInstallOverrides: Equatable {
         }
     }
 
+    /// The original bundle ID of a copy that was given another one at install,
+    /// nil for a copy that kept its own.
+    static func originalBundleId(of app: LCAppInfo) -> String? {
+        guard let original = app.info()?["LCPreCustomBundleId"] as? String, !original.isEmpty,
+              original != app.bundleIdentifier() else { return nil }
+        return original
+    }
+
+    /// An update over a copy that was given another bundle ID keeps that ID,
+    /// where the new bundle comes with the copy's original one. Otherwise the
+    /// update would take the app back to the original ID, under which it is a
+    /// different app to its keychain and its app groups. For an install that
+    /// chose no bundle ID of its own; applied before the bundle moves into place.
+    static func keepCustomBundleId(of oldApp: LCAppInfo, in newApp: LCAppInfo) {
+        guard let original = originalBundleId(of: oldApp), let custom = oldApp.bundleIdentifier(),
+              newApp.bundleIdentifier() == original else { return }
+        newApp.overrideBundleIdentifier(custom)
+    }
+
     /// An update over an older copy of an app keeps the icon and name chosen
     /// for that copy, unless this install chose its own, and records the name
     /// for the update after it. Copies installed before names were recorded
