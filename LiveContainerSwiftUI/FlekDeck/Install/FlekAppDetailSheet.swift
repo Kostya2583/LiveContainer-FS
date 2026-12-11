@@ -303,9 +303,9 @@ struct FlekAppDetailSheet: View {
     private static let headerSpacing: CGFloat = 16
     /// The gear and Install Copy, and the version menu where it is round.
     private static let roundButtonSize: CGFloat = 38
-    /// The version menu names the version chosen where every name it can
-    /// show fits, shrunk no further than this, and is round where they don't:
-    /// it keeps its form whichever is chosen.
+    /// The version menu names the version chosen where Latest fits, shrunk
+    /// no further than this, and is round where it doesn't: it keeps its form
+    /// whichever is chosen.
     private static let versionLabelMinScale: CGFloat = 0.75
     /// As the install button's label.
     private static let versionLabelFontSize: CGFloat = 13
@@ -578,11 +578,11 @@ struct FlekAppDetailSheet: View {
 
     /// Away from FlekSt0re, the row as it always was. On its apps, the
     /// version menu comes between the install button and the gear: named
-    /// where Latest and the catalog's version number fit, closing up the gaps
-    /// for them if need be, and round otherwise. Short of room even for that,
-    /// the gaps close up first and then the install button narrows, rather
-    /// than the row running off the page; a 320 point phone still runs a
-    /// little past. Worked out from what the page has as it opens, so the
+    /// where Latest fits, closing up the gaps for it if need be, and round
+    /// otherwise, as beside Install Copy it mostly is. Short of room even for
+    /// that, the gaps close up first and then the install button narrows,
+    /// rather than the row running off the page; a 320 point phone still runs
+    /// a little past. Worked out from what the page has as it opens, so the
     /// older versions coming in move nothing.
     private func actionRowLayout(columnWidth: CGFloat) -> ActionRowLayout {
         var layout = ActionRowLayout()
@@ -751,8 +751,9 @@ struct FlekAppDetailSheet: View {
     /// The version chosen, in the accent colour where it is an older one, as
     /// on the Version chip. As wide as the name, within the room there is.
     private func versionPill(room: CGFloat) -> some View {
-        HStack(spacing: 3) {
-            Text(versionLabelTitle)
+        let title = versionPillTitle(textRoom: room - Self.versionPillInsets)
+        return HStack(spacing: 3) {
+            Text(title)
                 .font(.system(size: Self.versionLabelFontSize, weight: .semibold))
                 .foregroundStyle(chosenVersion == nil ? Color.primary : accent)
                 .lineLimit(1)
@@ -762,13 +763,35 @@ struct FlekAppDetailSheet: View {
                 .foregroundStyle(Color.secondary)
         }
         .padding(.horizontal, 12)
-        .frame(width: min(room, Self.versionPillInsets + Self.versionTextWidth(versionLabelTitle)), height: 38)
+        .frame(width: min(room, Self.versionPillInsets + Self.versionTextWidth(title)), height: 38)
         .detailSurface(Capsule(), interactive: true)
         .contentShape(Capsule())
     }
 
-    /// Where the names don't fit: marked, as the gear is, once an older
-    /// version is chosen, which the Version chip names.
+    /// The name on the named menu. An older version wider than the room
+    /// leaves out the build some apps add in brackets, "0.441.1 (0.764)"
+    /// coming out as "0.441.1"; one still too wide shrinks, then is cut
+    /// short. The Version chip names it in full.
+    private func versionPillTitle(textRoom: CGFloat) -> String {
+        let title = versionLabelTitle
+        guard chosenVersion != nil, Self.versionTextWidth(title) > textRoom else {
+            return title
+        }
+        return Self.withoutBuild(title)
+    }
+
+    /// A version's name without the build in brackets at its end, or the
+    /// name as it is where there is none, or nothing before it.
+    private static func withoutBuild(_ name: String) -> String {
+        guard name.hasSuffix(")"), let open = name.lastIndex(of: "(") else {
+            return name
+        }
+        let short = name[..<open].trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? name : short
+    }
+
+    /// Where Latest doesn't fit, as beside Install Copy: marked, as the gear
+    /// is, once an older version is chosen, which the Version chip names.
     private var versionRoundButton: some View {
         Image(systemName: "clock.arrow.circlepath")
             .font(.system(size: 18, weight: .medium))
@@ -786,14 +809,10 @@ struct FlekAppDetailSheet: View {
             .contentShape(Circle())
     }
 
-    /// The least the named menu takes: Latest, or the catalog's version
-    /// number, which older ones are mostly as long as, shrunk as far as they
-    /// may be. A longer older one shrinks on, then is cut short; the Version
-    /// chip names it in full.
+    /// The least the named menu takes: Latest, shrunk as far as it may be.
+    /// An older version is fitted into the room there is (versionPillTitle).
     private var versionPillMinWidth: CGFloat {
-        let widest = ["lc.flek.versions.latest".loc, app.app_version]
-            .map(Self.versionTextWidth).max() ?? 0
-        return Self.versionPillInsets + widest * Self.versionLabelMinScale
+        Self.versionPillInsets + Self.versionTextWidth("lc.flek.versions.latest".loc) * Self.versionLabelMinScale
     }
 
     /// Worked out rather than left to the label, which a row would stretch to
