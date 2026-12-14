@@ -209,6 +209,7 @@ class AppInfoProvider {
         didSet {
             floatWindowLeavingStage(oldValue)
             updatePiPArming()
+            endEditingOffStage()
             // Another app in front may have more of its own side bar, or less.
             if frontmostAppUUID != oldValue { refreshSideColumnRoom() }
             syncSplitBarTip()
@@ -218,6 +219,7 @@ class AppInfoProvider {
         didSet {
             if isHomeState { floatWindowLeavingStage(frontmostAppUUID) }
             updatePiPArming()
+            endEditingOffStage()
             quickSwitchHomeStateChanged()
             // The light's bubble is about the home screen's pill.
             if !isHomeState { hideSplitHelp() }
@@ -306,6 +308,7 @@ class AppInfoProvider {
             if splitPair != nil, splitSuspended != nil { dissolveSuspendedSplit() }
             // The app under the side column may be another one now.
             if splitPair != oldValue { refreshSideColumnRoom() }
+            endEditingOffStage()
         }
     }
     /// Two apps that were side by side when FlekDeck went home, both still open:
@@ -409,7 +412,10 @@ class AppInfoProvider {
     /// windows (see `MultitaskQuickSwitch.ButtonSlide`).
     @Published private(set) var quickSwitchLanding: String?
     @Published var isAppSwitcherOpen: Bool = false {
-        didSet { syncSplitBarTip() }
+        didSet {
+            endEditingOffStage()
+            syncSplitBarTip()
+        }
     }
     /// Whether the bar's app button reads Close all, as the switcher's chin does in
     /// its place: on as the switcher opens, off as it closes back to an app or the
@@ -4056,7 +4062,34 @@ class AppInfoProvider {
             then?()
             return
         }
-        controller.dismiss(animated: false) { then?() }
+        controller.dismiss(animated: false) {
+            // The field underneath has the focus back by now, in view or not.
+            self.endEditingOffStage()
+            then?()
+        }
+    }
+
+    /// Puts the keyboard away in every built-in page the user has left: home is
+    /// showing, another window is in front, or the switcher is up.
+    ///
+    /// Leaving a page only hides or covers it, so a field being typed in, the
+    /// Installer's search for one, kept the keyboard, and it stood over the home
+    /// screen or the next app. Only the focus goes: the text, and what a search
+    /// found, are there on the way back.
+    ///
+    /// Called where what is on stage is decided rather than by each way of leaving,
+    /// and again once a presentation has closed. UIKit gives the field under a
+    /// sheet the focus back as the sheet closes, and on the way home that is after
+    /// the page has left.
+    ///
+    /// Only the pages are asked, never the whole window: an app in a window gets
+    /// its keyboard through that too, and what it does with it is its own.
+    private func endEditingOffStage() {
+        let pairOnScreen = isSplitShowing ? splitPair : nil
+        for (uuid, page) in internalPageControllers {
+            let isInFront = uuid == frontmostAppUUID || pairOnScreen?.contains(uuid) == true
+            if isHomeState || isAppSwitcherOpen || !isInFront { page.view.endEditing(true) }
+        }
     }
 
     /// A newly launched window has something to show, and now makes its entrance
@@ -12366,7 +12399,10 @@ extension MultitaskDockManager {
         refreshSideColumnRoom()
         // Not for a turn the switcher makes, for itself and back.
         if !isSplitShowing, !isOpeningAppSwitcher, !isAppSwitcherOpen, let keeper {
-            DispatchQueue.main.async { self.bringSplitAppForward(keeper) }
+            DispatchQueue.main.async {
+                self.bringSplitAppForward(keeper)
+                self.endEditingOffStage()
+            }
         }
         // Guests are re-framed by the host; built-in pages are not.
         for uuid in pair.members where apps.first(where: { $0.appUUID == uuid })?.isInternalPage == true {
