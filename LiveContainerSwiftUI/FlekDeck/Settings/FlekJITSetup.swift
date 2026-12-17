@@ -153,6 +153,36 @@ enum FlekBuiltInJIT {
         return stage <= 1 && (error.contains("ConnectionReset") || error.contains("Connection reset by peer"))
     }
 
+    /// Where StikJIT's error says the developer disk image could not be had:
+    /// the copy it downloads once, from GitHub, or the signature Apple's
+    /// server gives it for this iPhone as it is mounted. A network with no
+    /// internet, or one that blocks the server, is what keeps either.
+    /// StikJITHeadless/main.m reads a launch's error the same way.
+    enum DiskImageTrouble {
+        /// From github.com, where StikJIT downloads it.
+        case download
+        /// From gs.apple.com, which signs it.
+        case signing
+    }
+
+    static func diskImageTrouble(in error: String) -> DiskImageTrouble? {
+        // StikJIT's own words for its download (StikJITError.ddiDownload).
+        if error.contains("Failed to download Developer Disk Image") {
+            return .download
+        }
+        // Apple's server, which idevice asks over plain HTTP: a name that could
+        // not be looked up (the device itself is reached by its address), a
+        // request that failed or was sent elsewhere, as by a Wi-Fi's sign-in
+        // page, or an answer that was not Apple's. Not where Apple answered
+        // and declined: the error says why, and another network would not help.
+        let signing = ["gs.apple.com", "TSS", "Tss", "REQUEST_STRING", "request string",
+                       "lookup address", "nodename nor servname", "HTTP request failed", "redirect"]
+        if !error.contains("non-success value"), signing.contains(where: { error.contains($0) }) {
+            return .signing
+        }
+        return nil
+    }
+
     /// What the device is connected through, which decides whether JIT can be
     /// started. iOS takes the connection built-in JIT makes through the VPN
     /// while the device is on Wi-Fi or on nothing at all, as in Airplane Mode

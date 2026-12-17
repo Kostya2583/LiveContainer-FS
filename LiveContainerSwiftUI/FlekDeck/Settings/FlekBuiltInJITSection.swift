@@ -832,7 +832,8 @@ struct FlekBuiltInJITSection: View {
                         // nearly always the VPN that leads back to the device.
                         // A session the iPhone turned down as it began may be
                         // a pairing it no longer has, which a new file puts
-                        // right.
+                        // right. A disk image that could not be downloaded or
+                        // signed with a network there is that network's doing.
                         let hint: String
                         if connection == .offline {
                             hint = "\n" + "lc.flek.jit.check.noNetwork".loc
@@ -841,6 +842,11 @@ struct FlekBuiltInJITSection: View {
                         } else if FlekBuiltInJIT.isPairingRefused(error.localizedDescription, stage: stageSeen.furthest) {
                             hint = "\n" + "lc.flek.jit.check.pairingRefused".loc
                             pairingGone = true
+                        } else if let trouble = FlekBuiltInJIT.diskImageTrouble(in: error.localizedDescription) {
+                            switch trouble {
+                            case .download: hint = "\n" + "lc.flek.jit.check.diskImageDownload".loc
+                            case .signing: hint = "\n" + "lc.flek.jit.check.diskImageSigning".loc
+                            }
                         } else {
                             hint = ""
                         }

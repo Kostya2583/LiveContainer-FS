@@ -17638,6 +17638,28 @@
         }
       }
     },
+    "lc.flek.jit.check.diskImageDownload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The developer disk image couldn’t be downloaded from github.com. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then check again."
+          }
+        }
+      }
+    },
+    "lc.flek.jit.check.diskImageSigning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple’s server (gs.apple.com) couldn’t be reached to sign the developer disk image. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then check again."
+          }
+        }
+      }
+    },
     "lc.flek.jit.check.mobileData" : {
       "extractionState" : "manual",
       "localizations" : {

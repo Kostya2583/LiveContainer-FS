@@ -41,6 +41,27 @@ static BOOL StikJITIsPairingRefused(NSString *error) {
     return NO;
 }
 
+/// What to do where StikJIT's error says the developer disk image could not be
+/// had: downloaded from GitHub, or signed by Apple's server, which a network
+/// with no internet, or one that blocks the server, keeps. Nil for anything
+/// else (FlekBuiltInJIT.diskImageTrouble in the app reads the same).
+static NSString *StikJITDiskImageHint(NSString *error) {
+    if ([error containsString:@"Failed to download Developer Disk Image"]) {
+        return @"The developer disk image couldn’t be downloaded from github.com. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then open the app again.";
+    }
+    // Not where Apple answered and declined, which the error explains.
+    if ([error containsString:@"non-success value"]) {
+        return nil;
+    }
+    for (NSString *mark in @[@"gs.apple.com", @"TSS", @"Tss", @"REQUEST_STRING", @"request string",
+                             @"lookup address", @"nodename nor servname", @"HTTP request failed", @"redirect"]) {
+        if ([error containsString:mark]) {
+            return @"Apple’s server (gs.apple.com) couldn’t be reached to sign the developer disk image. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then open the app again.";
+        }
+    }
+    return nil;
+}
+
 static int StikJITExitWithError(NSString *error) {
     NSLog(@"Cancelling with error: %@", error);
     StikJITSayOver();
@@ -92,6 +113,7 @@ int StikJITHeadlessMain(void) {
         StikJITSayOver();
         return 0;
     }
+    NSString *diskImageHint = StikJITDiskImageHint(error);
     if ([error containsString:@"Timed out connecting to"]) {
         error = [error stringByAppendingString:@"\n\nIs the VPN connected, and this device on Wi-Fi or in Airplane Mode? Turn the VPN on in Settings, under JIT, or connect LocalDevVPN."];
         // FIXME: auto open URL does not work
@@ -99,6 +121,10 @@ int StikJITHeadlessMain(void) {
         // LSApplicationWorkspace* workspace = [PrivClass(LSApplicationWorkspace) defaultWorkspace];
         // [workspace openURL:[NSURL fileURLWithPath:[@"localdevvpn://enable?scheme=" stringByAppendingString:callbackScheme]]];
         // error = [StikJITWrapper enableJITWith:pid timeout:4 pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
+    } else if (diskImageHint) {
+        // Ahead of the pairing, which reads any connection reset as its own:
+        // one on the way to Apple's server is the network's.
+        error = [error stringByAppendingFormat:@"\n\n%@", diskImageHint];
     } else if (StikJITIsPairingRefused(error)) {
         // Any time in the start, so only "may": the check on the JIT page
         // tells which it is, and offers the new file where it is that.
