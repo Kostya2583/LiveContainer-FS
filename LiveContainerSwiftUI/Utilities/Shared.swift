@@ -160,15 +160,23 @@ class SharedModel: ObservableObject {
         needsCertificate || isCertificateInvalid || isPremiumEndUnseen
     }
 
-    /// What the Settings icon on the home screen counts: the certificate,
-    /// and an end of Premium not looked at yet.
+    /// Whether there is a newer FlekDeck to install, as the top of Settings
+    /// shows: counted until it is installed, as iOS counts a software update
+    /// on its own Settings icon. Kept here, from FlekSelfUpdate, so that what
+    /// draws the count has only this model to watch.
+    @Published private(set) var isFlekDeckUpdateWaiting = false
+
+    /// What the Settings icon on the home screen counts: the certificate, an
+    /// end of Premium not looked at yet, and a newer FlekDeck.
     var settingsAttentionCount: Int {
         (needsCertificate || isCertificateInvalid ? 1 : 0) + (isPremiumEndUnseen ? 1 : 0)
+            + (isFlekDeckUpdateWaiting ? 1 : 0)
     }
 
     private var certificateObservation: NSKeyValueObservation?
     private var certificateDataObservation: NSKeyValueObservation?
     private var premiumObservations: [NSKeyValueObservation] = []
+    private var selfUpdateObservation: AnyCancellable?
     private var foregroundObserver: NSObjectProtocol?
 
     // Apple's last word on whether the stored certificate is revoked, kept
@@ -324,6 +332,14 @@ class SharedModel: ObservableObject {
     /// asked twice at once.
     private var isCheckingPremiumEnd = false
 
+    /// Re-reads whether there is a newer FlekDeck, publishing only a change.
+    private func refreshFlekDeckUpdate() {
+        let waiting = FlekSelfUpdate.shared.update != nil
+        if waiting != isFlekDeckUpdateWaiting {
+            isFlekDeckUpdateWaiting = waiting
+        }
+    }
+
     private func publishCertificateInvalid(_ invalid: Bool) {
         if invalid != isCertificateInvalid {
             isCertificateInvalid = invalid
@@ -360,6 +376,12 @@ class SharedModel: ObservableObject {
                 DispatchQueue.main.async { self?.refreshPremiumAttention() }
             },
         ]
+        // What is known of FlekDeck's own releases, and the preview of one.
+        // This is said before the change is made, so it is read on the next
+        // turn of the main queue.
+        selfUpdateObservation = FlekSelfUpdate.shared.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.refreshFlekDeckUpdate() }
+        }
         // Another FlekDeck sharing the app group can import or remove one
         // while this one is in the background, and a certificate or Premium
         // can run out meanwhile.
@@ -370,10 +392,12 @@ class SharedModel: ObservableObject {
             self?.refreshPremiumAttention()
         }
         // After launch rather than during it: reading the certificate loads
-        // the signing library.
+        // the signing library, and whether FlekDeck is behind is read from
+        // this model's owner, still being made now.
         DispatchQueue.main.async { [weak self] in
             self?.refreshCertificateValidity()
             self?.refreshPremiumAttention()
+            self?.refreshFlekDeckUpdate()
         }
     }
 }

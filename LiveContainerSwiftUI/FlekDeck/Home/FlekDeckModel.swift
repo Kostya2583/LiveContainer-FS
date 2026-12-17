@@ -73,9 +73,10 @@ enum FlekDefaultAppKind: String, CaseIterable, Identifiable {
     /// The number in the corner of this app's home screen icon, as iOS badges
     /// an app with something waiting; 0 draws none. Settings counts what it is
     /// waiting on the user for: a certificate missing or no longer working,
-    /// and an end of Premium not looked at yet. The Installer counts the apps
-    /// FlekSt0re installed that it has a newer release of, as the App Store's
-    /// icon does. FlekSt0re has no icon on the home screen.
+    /// an end of Premium not looked at yet, and a newer FlekDeck to install.
+    /// The Installer counts the apps FlekSt0re installed that it has a newer
+    /// release of, as the App Store's icon does. FlekSt0re has no icon on the
+    /// home screen.
     func badgeCount(in model: SharedModel) -> Int {
         switch self {
         case .settings: return model.settingsAttentionCount

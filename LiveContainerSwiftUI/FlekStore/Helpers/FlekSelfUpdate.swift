@@ -12,8 +12,9 @@
 //
 //  Asked at most once a day, a moment after FlekDeck is opened or brought
 //  back. Each version is told about once on the home screen, and for as long
-//  as it isn't installed at the top of Settings and on FlekDeck's own row in
-//  the Installer. No badge counts it.
+//  as it isn't installed at the top of Settings, on FlekDeck's own row in the
+//  Installer, and in the count on the Settings icon (SharedModel), as iOS
+//  counts its own software update.
 //
 //  The catalog says only which version there is. What is new in it is in the
 //  release's notes (FlekReleases), asked for as the update is shown. A version

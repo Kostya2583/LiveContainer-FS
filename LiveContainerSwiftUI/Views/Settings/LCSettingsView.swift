@@ -314,7 +314,7 @@ struct LCSettingsView: View {
                     // carries the red mark while there is no certificate, or one
                     // that no longer works, and while an end of Premium has not
                     // been looked at — what the Settings icon on the home screen
-                    // counts.
+                    // counts, with a newer FlekDeck, marked on its row above.
                     NavigationLink { generalPage } label: {
                         HStack(spacing: 0) {
                             categoryRow("lc.flek.cat.general".loc, "gear", .gray, iconSize: 20)
@@ -841,14 +841,8 @@ struct LCSettingsView: View {
         }
     }
 
-    /// The red mark iOS puts on a Settings row that needs the user, as it
-    /// badges General while an update waits.
     private var attentionMark: some View {
-        Image(systemName: "exclamationmark.circle.fill")
-            .font(.system(size: 20))
-            .symbolRenderingMode(.palette)
-            .foregroundStyle(.white, .red)
-            .accessibilityLabel(attentionReason)
+        FlekAttentionMark(reason: attentionReason)
     }
 
     /// What the mark is for, the certificate first.
@@ -1325,5 +1319,21 @@ struct LCSettingsView: View {
                 
             }
         }
+    }
+}
+
+/// The red mark iOS puts on a Settings row that needs the user, as it
+/// badges General while an update waits. Where the row doesn't say what it
+/// is for, `reason` does, to VoiceOver.
+struct FlekAttentionMark: View {
+    var reason: String?
+
+    var body: some View {
+        Image(systemName: "exclamationmark.circle.fill")
+            .font(.system(size: 20))
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(.white, .red)
+            .accessibilityLabel(reason ?? "")
+            .accessibilityHidden(reason == nil)
     }
 }

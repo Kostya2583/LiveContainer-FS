@@ -528,8 +528,8 @@ private struct FlekSelfUpdateButton: View {
 // MARK: - Settings
 
 /// The row at the top of Settings while there is an update, as iOS puts its
-/// own at the top of its Settings. No red number on it or on the Settings
-/// icon: that is for what FlekDeck needs the user for.
+/// own at the top of its Settings. It has the red mark General has for the
+/// certificate, as the Settings icon counts the update until it is installed.
 struct FlekSelfUpdateSection: View {
     @ObservedObject private var selfUpdate = FlekSelfUpdate.shared
 
@@ -539,8 +539,13 @@ struct FlekSelfUpdateSection: View {
                 NavigationLink {
                     FlekSelfUpdatePage()
                 } label: {
-                    FlekDeckSettingsLabel(
-                        title: String(format: "lc.flek.selfUpdate.available %@".loc, update.version))
+                    HStack(spacing: 0) {
+                        FlekDeckSettingsLabel(
+                            title: String(format: "lc.flek.selfUpdate.available %@".loc, update.version))
+                        Spacer(minLength: 8)
+                        // The row says what it is for.
+                        FlekAttentionMark()
+                    }
                 }
             }
         }
