@@ -85,6 +85,10 @@ enum FlekJITPort {
     /// One search at a time: a second would only repeat the first.
     private static let queue = DispatchQueue(label: "com.fs.flekdeck.jitPort", qos: .userInitiated)
 
+    /// When a search last asked every port and found nothing, by the system's
+    /// uptime. Used on `queue` only.
+    private static var foundNothingAt: TimeInterval?
+
     private static var defaults: UserDefaults { LCUtils.appGroupUserDefault }
 
     /// The port last found, or 49152.
@@ -117,11 +121,21 @@ enum FlekJITPort {
 
     /// Asks every port the phone listens on, for where the port that
     /// answered last and 49152 have just not answered, and keeps what it
-    /// finds. A few seconds where it comes to that.
-    static func search(willSearch: (() -> Void)? = nil) async -> Found? {
+    /// finds. Where there is nothing to find it takes the longest: 12.6
+    /// seconds on an iPhone with iOS 27.2.1.
+    /// - Parameters:
+    ///   - interval: Less than this many seconds after a search that found
+    ///     nothing, that answer stands and no other is made: for a caller
+    ///     that asks over and over.
+    ///   - willSearch: Called on the main queue as the search begins.
+    static func search(atMostEvery interval: TimeInterval = 0, willSearch: (() -> Void)? = nil) async -> Found? {
         await withCheckedContinuation { continuation in
             queue.async {
-                continuation.resume(returning: searchNow(willSearch: willSearch))
+                if let foundNothingAt, ProcessInfo.processInfo.systemUptime - foundNothingAt < interval {
+                    continuation.resume(returning: nil)
+                } else {
+                    continuation.resume(returning: searchNow(willSearch: willSearch))
+                }
             }
         }
     }
@@ -175,8 +189,10 @@ enum FlekJITPort {
             DispatchQueue.main.async(execute: willSearch)
         }
         guard let port = searchPorts() else {
+            foundNothingAt = ProcessInfo.processInfo.systemUptime
             return nil
         }
+        foundNothingAt = nil
         remember(port)
         return Found(port: port, source: .search)
     }

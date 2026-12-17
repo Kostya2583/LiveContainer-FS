@@ -758,23 +758,27 @@ struct FlekBuiltInJITSection: View {
                     report?.note("VPN did not turn on: \(error.localizedDescription)")
                 }
             }
-            // What the device is connected through, which can rule the check
-            // out before it starts (connectionReason).
-            let connection = await FlekBuiltInJIT.connection()
             // The device's pairing service, on the port it was last found on
             // or on 49152, and where it is on neither, wherever it has moved
             // to (FlekJITPort). Not looked for over mobile data, where it would
             // not answer anywhere, nor on no network before the developer disk
             // image has been downloaded, as the check would then need one, nor
-            // where it turns connections down.
+            // where it turns connections down. With mobile data in use beside
+            // Wi-Fi it is looked for: it may have moved there as anywhere.
+            let connectionBefore = await FlekBuiltInJIT.connection()
             let lookup = await FlekJITPort.find(search: false)
             var found = lookup.found
-            if found == nil, lookup.turnedDownOn == nil, connection != .mobileData,
-               connection != .offline || FlekBuiltInJIT.hasDiskImage {
+            if found == nil, lookup.turnedDownOn == nil, connectionBefore != .mobileData,
+               connectionBefore != .offline || FlekBuiltInJIT.hasDiskImage {
                 found = await FlekJITPort.search {
                     readiness = .checking("lc.flek.jit.step.findingPort".loc)
                 }
             }
+            // What the device is connected through, which can rule the check
+            // out before it starts (connectionReason). As it is once the search
+            // is over, which takes a while: iOS starts and stops using mobile
+            // data beside Wi-Fi by itself.
+            let connection = await FlekBuiltInJIT.connection()
             if let found {
                 report?.note("Pairing service answers on port \(found.port), \(found.source.reportName)")
             } else if let port = lookup.turnedDownOn {
@@ -950,6 +954,11 @@ struct FlekBuiltInJITSection: View {
         case .mobileData where found == nil:
             // FlekDeck's own VPN has just been turned on, and stays on.
             return (vpn.isConfigured ? "lc.flek.jit.check.mobileData" : "lc.flek.jit.check.mobileData.other").loc
+        case .wifiAndMobileData where found == nil && FlekJITPort.isRoutedThroughTunnel():
+            // Found on no port. On Wi-Fi already, so only Mobile Data is to go
+            // off. With no VPN up that is what is missing, which the check
+            // says in its own way.
+            return "lc.flek.jit.check.wifiAndMobileData".loc
         case .offline where found == nil && vpn.isConfigured && !vpn.isOn:
             return "lc.flek.jit.check.offline".loc
         case .offline where found == nil || !FlekBuiltInJIT.hasDiskImage:

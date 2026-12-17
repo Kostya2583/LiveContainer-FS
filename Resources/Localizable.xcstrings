@@ -17682,6 +17682,17 @@
         }
       }
     },
+    "lc.flek.jit.check.wifiAndMobileData" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone is using mobile data as well as Wi-Fi, and JIT can’t be turned on over mobile data. Turn off Mobile Data, then check again."
+          }
+        }
+      }
+    },
     "lc.flek.jit.check.noNetwork" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18140,6 +18151,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This app is set to launch with JIT, which can’t be started over mobile data. Join Wi-Fi or turn on Airplane Mode, and it starts by itself."
+          }
+        }
+      }
+    },
+    "lc.flek.jit.notReady.wifiAndMobileData" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app is set to launch with JIT, but this iPhone is using mobile data as well as Wi-Fi, which JIT can’t be started over. Turn off Mobile Data, then try again."
+          }
+        }
+      }
+    },
+    "lc.flek.jit.notReady.wifiAndMobileData.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app is set to launch with JIT, but this iPhone is using mobile data as well as Wi-Fi, which JIT can’t be started over. Turn off Mobile Data, and it starts by itself."
           }
         }
       }

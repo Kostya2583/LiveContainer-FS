@@ -124,14 +124,23 @@ enum FlekBuiltInJIT {
     /// Where the pairing service answers, wherever it is: where it has moved
     /// off its port, that takes the search, which is only worth it where JIT
     /// can be started at all, not over mobile data, nor where the service
-    /// turns connections down (`FlekJITPort.Lookup.turnedDownOn`).
+    /// turns connections down (`FlekJITPort.Lookup.turnedDownOn`). With mobile
+    /// data in use beside Wi-Fi it is made: the service may have moved there as
+    /// anywhere, and mobile data is the reason only where it is not found.
     static func findMovedService() async -> FlekJITPort.Lookup {
         let lookup = await FlekJITPort.find(search: false)
-        guard lookup.found == nil, lookup.turnedDownOn == nil,
-              await connection() != .mobileData else {
+        guard lookup.found == nil, lookup.turnedDownOn == nil else {
             return lookup
         }
-        return FlekJITPort.Lookup(found: await FlekJITPort.search(), turnedDownOn: nil)
+        let connection = await Self.connection()
+        guard connection != .mobileData else {
+            return lookup
+        }
+        // A launch that then waits for Mobile Data to go off asks this again
+        // and again (LCAppListView), and searching each time would hold it up
+        // for longer than the switching takes.
+        let interval: TimeInterval = connection == .wifiAndMobileData ? 120 : 0
+        return FlekJITPort.Lookup(found: await FlekJITPort.search(atMostEvery: interval), turnedDownOn: nil)
     }
 
     /// Whether StikJIT's error says that this iPhone turned the session down
@@ -194,6 +203,14 @@ enum FlekBuiltInJIT {
     enum Connection {
         case wifi
         case mobileData
+        /// On Wi-Fi with mobile data in use as well, which iOS does by itself
+        /// where Wi-Fi is slow or unusable: Connectivity Assist, in the Wi-Fi
+        /// settings (Wi-Fi Assist before, under Cellular). Seen in a user's
+        /// report on iOS 27.2.1, where JIT timed out as it does over mobile
+        /// data; that iOS counts the VPN as on mobile data then is inferred
+        /// from that, not tested. So mobile data is taken for the reason last,
+        /// once nothing else is found to be.
+        case wifiAndMobileData
         /// No connection at all, as in Airplane Mode.
         case offline
     }
@@ -208,9 +225,16 @@ enum FlekBuiltInJIT {
                 continuation.resume(returning: connection)
             }
             monitor.pathUpdateHandler = { path in
-                if path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) {
+                // Both, where iOS helps Wi-Fi out with mobile data. Plain
+                // Wi-Fi has come as Wi-Fi alone in users' reports, though not
+                // known to be with Mobile Data switched on.
+                let onWiFi = path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)
+                let onMobileData = path.usesInterfaceType(.cellular)
+                if onWiFi && onMobileData {
+                    answer.give(.wifiAndMobileData)
+                } else if onWiFi {
                     answer.give(.wifi)
-                } else if path.usesInterfaceType(.cellular) {
+                } else if onMobileData {
                     answer.give(.mobileData)
                 } else if path.status == .satisfied {
                     answer.give(nil)
@@ -432,10 +456,13 @@ enum FlekJITSetup {
                 // Mode is all that is still needed. Anywhere else the service
                 // may have moved off its port, and is looked for. On no network
                 // one that still is not found leaves the launch nothing to start
-                // JIT through, and a network is asked for; elsewhere that is
-                // left to the launch, as it was.
-                let lookup = await FlekJITPort.find(search: false)
+                // JIT through, and a network is asked for; on Wi-Fi alone that
+                // is left to the launch, as it was.
+                let lookup = await FlekBuiltInJIT.findMovedService()
                 if lookup.found == nil {
+                    // As it is once the search is over, which takes a while:
+                    // iOS starts and stops using mobile data beside Wi-Fi by
+                    // itself.
                     let connection = await FlekBuiltInJIT.connection()
                     if connection == .mobileData {
                         var notReady = connectionNotReady("lc.flek.jit.notReady.mobileData")
@@ -448,7 +475,16 @@ enum FlekJITSetup {
                     if lookup.turnedDownOn != nil {
                         throw NotReady(message: "lc.flek.jit.notReady.pairingGone".loc)
                     }
-                    if await FlekJITPort.search() == nil, connection == .offline {
+                    // Found on no port, with mobile data in use beside Wi-Fi:
+                    // the user is on Wi-Fi already, and only Mobile Data is to
+                    // go off, which the FlekJIT shortcut does where it is set
+                    // up.
+                    if connection == .wifiAndMobileData {
+                        var notReady = connectionNotReady("lc.flek.jit.notReady.wifiAndMobileData")
+                        notReady.isOverMobileData = true
+                        throw notReady
+                    }
+                    if connection == .offline {
                         throw connectionNotReady("lc.flek.jit.notReady.noNetwork")
                     }
                 }
@@ -460,7 +496,8 @@ enum FlekJITSetup {
         if lookup.found == nil {
             // Turned down: no host paired. Over mobile data the rest decides,
             // as JIT cannot start there whatever is paired.
-            if lookup.turnedDownOn != nil, await FlekBuiltInJIT.connection() != .mobileData {
+            let connection = await FlekBuiltInJIT.connection()
+            if lookup.turnedDownOn != nil, connection != .mobileData {
                 throw NotReady(message: "lc.flek.jit.notReady.pairingGone".loc)
             }
             if FlekLoopbackVPN.isAvailable {
@@ -476,8 +513,13 @@ enum FlekJITSetup {
             }
             // Whether LocalDevVPN is connected cannot be told, so over mobile
             // data both it and Airplane Mode are asked for, in their order.
-            if await FlekBuiltInJIT.connection() == .mobileData {
+            if connection == .mobileData {
                 throw connectionNotReady("lc.flek.jit.notReady.mobileData.other")
+            }
+            // With Wi-Fi in use as well, only Mobile Data is to go off, unless
+            // no VPN is up at all: then that is what is missing, as on Wi-Fi.
+            if connection == .wifiAndMobileData, FlekJITPort.isRoutedThroughTunnel() {
+                throw connectionNotReady("lc.flek.jit.notReady.wifiAndMobileData")
             }
             throw NotReady(message: "lc.flek.jit.notReady.vpn".loc)
         }
