@@ -109,6 +109,8 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     @ObservedObject private var appUpdates = FlekAppUpdates.shared
     /// Why an update asked for from here couldn't start, while that is shown.
     @State private var updateNotice: String?
+    /// The pop-up that tells of a newer FlekDeck.
+    @State private var showsSelfUpdate = false
     @State private var homeScrollToPage: Int?
     
     @State var installOptions: [AppReplaceOption]
@@ -486,6 +488,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     onUpdateStoreApp: { app, row in
                         Task { await startHomeUpdate(of: app, to: .row(row)) }
                     },
+                    onUpdateFlekDeck: { showsSelfUpdate = true },
                     onOpenStoreApp: { request in
                         // The installer picks the page up from here, so that a
                         // window already open — which is handed back to the front
@@ -939,6 +942,8 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             }
         }
         .modifier(FlekUpdateHandoff(notice: $updateNotice, failedUpdate: $failedUpdate,
+                                    showsSelfUpdate: $showsSelfUpdate,
+                                    isHomeBusy: isEditing || showSearch,
                                     openInstalledApp: openInstalledAppFromInstaller(folder:),
                                     retryUpdate: retryFailedUpdate(_:),
                                     rebuildHomeItems: rebuildOrderedHomeItems))
@@ -3450,12 +3455,16 @@ extension View {
 }
 
 /// The Installer's Open on an installed app, the notice for an update that
-/// couldn't start, and a failed update tapped on its app's icon. A modifier of
-/// its own: `body`'s chain of modifiers is long enough that two more there were
-/// beyond what the type checker would take.
+/// couldn't start, a failed update tapped on its app's icon, and the pop-up
+/// that tells of a newer FlekDeck. A modifier of its own: `body`'s chain of
+/// modifiers is long enough that two more there were beyond what the type
+/// checker would take.
 private struct FlekUpdateHandoff: ViewModifier {
     @Binding var notice: String?
     @Binding var failedUpdate: InstallItem?
+    @Binding var showsSelfUpdate: Bool
+    /// See FlekSelfUpdateAnnouncement.
+    let isHomeBusy: Bool
     /// The folder of the app to open.
     var openInstalledApp: (String) -> Void
     var retryUpdate: (InstallItem) -> Void
@@ -3498,6 +3507,7 @@ private struct FlekUpdateHandoff: ViewModifier {
                 Text(item.installState.errorMessage
                      ?? (item.replacing != nil ? "lc.flek.updates.failedGeneric" : "lc.flek.installFailedGeneric").loc)
             }
+            .modifier(FlekSelfUpdateAnnouncement(isShown: $showsSelfUpdate, isHomeBusy: isHomeBusy))
     }
 }
 

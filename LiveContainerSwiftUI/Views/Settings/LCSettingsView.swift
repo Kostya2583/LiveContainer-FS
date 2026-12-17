@@ -305,6 +305,9 @@ struct LCSettingsView: View {
     var body: some View {
         NavigationView {
             Form {
+                // A newer FlekDeck, while there is one.
+                FlekSelfUpdateSection()
+
                 // MARK: - Categories
                 Section {
                     // Where the certificate is imported and Premium shown. It
@@ -356,6 +359,12 @@ struct LCSettingsView: View {
                     linkRow("GitHub", "lc.flek.sourceCode".loc, action: openFlekDeckRepo)
                     linkRow("Twitter", "khanhduytran0", action: openTwitter)
                     linkRow("GitHub", "GitHub - Huge_Black", action: openGitHub2)
+                }
+                // Right above the version it goes up to.
+                Section {
+                    NavigationLink { FlekVersionHistoryPage() } label: {
+                        FlekDeckSettingsLabel(title: "lc.flek.versionHistory".loc)
+                    }
                 } footer: {
                     // Centred so it closes the page with the version and build lines
                     // below it, rather than trailing off to one side of them. A Text
@@ -588,10 +597,16 @@ struct LCSettingsView: View {
                         } message: { note in
                             Text(note)
                         }
+
+                        // MARK: - FlekDeck update
+                        FlekSelfUpdateCheckRow()
                     } header: {
                         Text("Diagnostics")
                     }
                     Section {
+                        FlekSelfUpdatePreviewToggle()
+                        FlekSelfInstallTestField()
+                        FlekWhatsNewPreviewButton()
                         if #available(iOS 16.1, *) {
                             Toggle(isOn: $showRotationPanel) {
                                 Text("lc.settings.rotationOverlay".loc)

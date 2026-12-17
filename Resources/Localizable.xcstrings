@@ -20432,6 +20432,281 @@
         }
       }
     },
+    "lc.flek.selfUpdate.available %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekDeck %@ is available"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.closes.apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating closes FlekDeck and the apps open in it."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.closes.both" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating closes FlekDeck and the apps open in it, and stops the installs in progress."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.closes.installs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating closes FlekDeck and stops the installs in progress."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.closes.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Now?"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.error.connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekSt0re couldn’t be reached. Check the connection."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.error.device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekSt0re doesn’t know this iPhone."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.error.otherApp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekSt0re signed it as another app, so it can’t replace this one."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.error.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekSt0re couldn’t sign the update."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.error.stream" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone has no working certificate on FlekSt0re."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.error.timedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing took too long. Try again later."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.finishing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finishing…"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.from.flekstore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update on FlekSt0re"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.installed %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %@"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.installing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installing…"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.installing.caption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Install when iOS asks. FlekDeck then closes to update."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.installing.stalled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed yet. iOS installs it once you leave FlekDeck."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.keepsApps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t delete FlekDeck first: your apps go with it."
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.preparing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing…"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.seeAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See What’s New"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.signing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing…"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekDeck Update"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.update" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update"
+          }
+        }
+      }
+    },
+    "lc.flek.selfUpdate.whatsNew" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s New"
+          }
+        }
+      }
+    },
     "lc.flek.setup.certificate.desc" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21660,6 +21935,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wait for the update to finish."
+          }
+        }
+      }
+    },
+    "lc.flek.versionHistory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version History"
+          }
+        }
+      }
+    },
+    "lc.flek.versionHistory.loadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load the release notes."
+          }
+        }
+      }
+    },
+    "lc.flek.versionHistory.more %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ %lld more"
+          }
+        }
+      }
+    },
+    "lc.flek.versionHistory.noNotes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No release notes"
           }
         }
       }

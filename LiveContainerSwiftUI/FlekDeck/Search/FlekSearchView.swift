@@ -26,6 +26,8 @@ struct FlekSearchView: View {
     var installedFromCatalog: [Int: FlekAppUpdates.Installed] = [:]
     /// Updates an installed app to the release a FlekSt0re result shows.
     var onUpdateStoreApp: (LCAppModel, FSAppModel) -> Void = { _, _ in }
+    /// Shows FlekDeck's own update, from its result.
+    var onUpdateFlekDeck: () -> Void = {}
     /// Opens a result's page in the installer, on the source it came from.
     var onOpenStoreApp: (FlekInstallerView.DetailRequest) -> Void = { _ in }
     var onOpenRepo: (String) -> Void = { _ in }
@@ -36,6 +38,8 @@ struct FlekSearchView: View {
     @FocusState private var fieldFocused: Bool
     @State private var bottomBarHeight: CGFloat = 66   // measured at runtime; sensible fallback
     @StateObject private var repoSearch = MultiRepoSearchModel()
+    /// Watched for FlekDeck's own result.
+    @ObservedObject private var selfUpdate = FlekSelfUpdate.shared
     @Environment(\.colorScheme) private var colorScheme
 
     private var results: [LCAppModel] {
@@ -150,6 +154,8 @@ struct FlekSearchView: View {
                                                 onSelect(installedApp)
                                             case .update(let installedApp)?:
                                                 onUpdateStoreApp(installedApp, app)
+                                            case .flekDeck?:
+                                                onUpdateFlekDeck()
                                             case nil:
                                                 if repoSection.isFlekstore {
                                                     FlekstoreAppsListViewModel.recordDownload(appId: app.app_id)
@@ -868,21 +874,30 @@ private struct FlekSearchRowPressStyle: ButtonStyle {
 private struct FlekStoreSearchResultRow: View {
     let app: FSAppModel
     /// Where FlekSt0re installed this app: the button updates or opens it.
+    /// FlekDeck's own has its update, or a mark that it is here.
     var installed: FlekAppUpdates.RowState? = nil
     var onOpen: () -> Void
     /// Installs, updates or opens, by `installed`.
     var onInstall: () -> Void
 
+    private var isCurrentFlekDeck: Bool { installed?.isCurrentFlekDeck == true }
+
     var body: some View {
         Button(action: onOpen) {
-            FlekStoreSearchRow(app: app, trailingWidth: installed == nil ? 44 : 70)
+            FlekStoreSearchRow(app: app, trailingWidth: installed == nil || isCurrentFlekDeck ? 44 : 70)
         }
         // The row leads somewhere, so it answers a press — otherwise the only
         // part of it that visibly reacts is the download button beside it.
         .buttonStyle(FlekSearchRowPressStyle())
         .overlay(alignment: .trailing) {
             Button(action: onInstall) {
-                if let installed {
+                if isCurrentFlekDeck {
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: 24))
+                        .foregroundStyle(Color.white.opacity(0.5))
+                        .frame(width: 44, height: 44)
+                        .accessibilityLabel("lc.flek.installed".loc)
+                } else if let installed {
                     // A word rather than a glyph, as the App Store has it.
                     Text((installed.isUpdate ? "lc.flek.updates.update" : "lc.flek.updates.open").loc)
                         .textCase(.uppercase)
@@ -906,6 +921,7 @@ private struct FlekStoreSearchResultRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .disabled(isCurrentFlekDeck)
             .padding(.trailing, 6)
         }
     }

@@ -14,6 +14,9 @@
 //  page's own request answers: nothing is asked for ahead of the page. Over
 //  an app installed in several copies, Install asks which one it replaces.
 //
+//  FlekDeck's own page installs nothing, as FlekDeck isn't to be installed
+//  inside itself: its button shows the update, where there is one.
+//
 //  The header is drawn from the `FSAppModel` the row already holds, so it is on
 //  screen the instant the sheet opens; everything below it comes from
 //  `GET /app/{app_id}` and fades in when it lands. That endpoint is FlekSt0re's
@@ -162,6 +165,8 @@ struct FlekAppDetailSheet: View {
     @StateObject private var model = FlekAppDetailModel()
     @ObservedObject private var installQueue = LCInstallQueue.shared
     @ObservedObject private var appUpdates = FlekAppUpdates.shared
+    /// Watched for FlekDeck's own page.
+    @ObservedObject private var selfUpdate = FlekSelfUpdate.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showAdvanced = false
@@ -200,6 +205,8 @@ struct FlekAppDetailSheet: View {
     /// Why installing the chosen version stopped, as an alert.
     @State private var versionNotice: VersionNotice?
     @State private var showsPremiumOffer = false
+    /// The pop-up with FlekDeck's own update.
+    @State private var showsSelfUpdate = false
     /// The version install Premium was offered for: carried on once Premium
     /// is bought there.
     @State private var versionWaitingOnPremium: VersionRequest?
@@ -358,10 +365,16 @@ struct FlekAppDetailSheet: View {
         return appUpdates.rowState(for: row, installed: appUpdates.installedByCatalogID(in: DataManager.shared.model))
     }
 
+    private var isFlekDeck: Bool { isFlekstore && app.app_id == FlekSelfUpdate.catalogID }
+
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .top) {
                 Color(.systemGroupedBackground).ignoresSafeArea()
+                    // Beside no other sheet: see the gear's.
+                    .sheet(isPresented: $showsSelfUpdate) {
+                        FlekSelfUpdateSheet()
+                    }
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
@@ -526,7 +539,9 @@ struct FlekAppDetailSheet: View {
                     // The version menu chooses what the install button
                     // installs, so it goes with it.
                     HStack(spacing: layout.versionGap) {
-                        installButton(width: layout.installWidth)
+                        // Alone in its row on FlekDeck's page, with room for
+                        // "Installed".
+                        installButton(width: isFlekDeck ? 100 : layout.installWidth)
                         if showsVersionMenu {
                             versionMenu(layout)
                         }
@@ -546,10 +561,12 @@ struct FlekAppDetailSheet: View {
                     }
                     // The round controls go together, apart from the install
                     // button: 184 wide in all, which a 375 point screen has.
-                    HStack(spacing: layout.roundGap) {
-                        advancedButton
-                        if showsInstallCopy {
-                            installCopyButton
+                    if !isFlekDeck {
+                        HStack(spacing: layout.roundGap) {
+                            advancedButton
+                            if showsInstallCopy {
+                                installCopyButton
+                            }
                         }
                     }
                 }
@@ -632,6 +649,9 @@ struct FlekAppDetailSheet: View {
                 installQueue.cancel(installItem)
             } else if let chosenVersion {
                 installVersion(VersionRequest(version: chosenVersion, asCopy: false))
+            } else if case .flekDeck(let hasUpdate)? = installed {
+                // From here, as this page would be in the way of the list's.
+                showsSelfUpdate = hasUpdate
             } else if let installed {
                 onInstalled(installed)
             } else {
@@ -652,6 +672,9 @@ struct FlekAppDetailSheet: View {
         }
         .buttonStyle(.plain)
         .disabled(preparingVersion)
+        // Nothing to tap, but not faded as a disabled button is: it says that
+        // this is what the user has.
+        .allowsHitTesting(installButtonState != .current)
         // A little bounce, so finishing reads as a flash of green rather than a
         // quiet recolour.
         .animation(reduceMotion ? .easeInOut(duration: 0.2)
@@ -1092,7 +1115,7 @@ struct FlekAppDetailSheet: View {
         overrides = FlekInstallOverrides(displayName: app.app_name, listingName: app.app_name)
     }
 
-    private enum InstallButtonState: Hashable, CaseIterable { case idle, preparing, active, done, update, open }
+    private enum InstallButtonState: Hashable, CaseIterable { case idle, preparing, active, done, update, open, current }
 
     private var installButtonState: InstallButtonState {
         if installItem != nil { return .active }
@@ -1101,8 +1124,9 @@ struct FlekAppDetailSheet: View {
         // An older version is installed whether or not the app is there.
         if chosenVersion != nil { return .idle }
         switch installed {
-        case .update?: return .update
+        case .update?, .flekDeck(hasUpdate: true)?: return .update
         case .open?: return .open
+        case .flekDeck?: return .current
         case nil: return .idle
         }
     }
@@ -1114,7 +1138,7 @@ struct FlekAppDetailSheet: View {
         switch state {
         case .idle, .preparing: return "lc.common.install".loc
         case .active: return "lc.common.cancel".loc
-        case .done:   return "lc.flek.installed".loc
+        case .done, .current: return "lc.flek.installed".loc
         case .update: return "lc.flek.updates.update".loc
         case .open:   return "lc.flek.updates.open".loc
         }
@@ -1127,6 +1151,7 @@ struct FlekAppDetailSheet: View {
         case .done: return .white
         // A quiet capsule: opening is no step forward.
         case .open: return .primary
+        case .current: return .secondary
         }
     }
 
@@ -1139,7 +1164,7 @@ struct FlekAppDetailSheet: View {
         switch installButtonState {
         // The design's white-on-dark pill, mirrored for light mode.
         case .idle, .preparing, .update: return Color(.label)
-        case .open: return Color(.tertiarySystemFill)
+        case .open, .current: return Color(.tertiarySystemFill)
         // Cancelling is the destructive half of this button, so it takes the
         // system's own destructive red rather than a hand-picked one — it
         // shifts with the display's appearance and accessibility contrast the
@@ -1237,8 +1262,8 @@ struct FlekAppDetailSheet: View {
 
     /// Only FlekSt0re's apps have older versions, where this build knows the
     /// server keeping them: their page has the menu from the start, whether
-    /// or not any come.
-    private var showsVersionMenu: Bool { isFlekstore && FlekAppVersions.isAvailable }
+    /// or not any come. FlekDeck's own is for no version of it.
+    private var showsVersionMenu: Bool { isFlekstore && FlekAppVersions.isAvailable && !isFlekDeck }
 
     // MARK: Screenshots
 

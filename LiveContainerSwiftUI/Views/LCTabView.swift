@@ -102,6 +102,9 @@ struct LCTabView: View {
             }
         }
         .task {
+            // Before the line below marks FlekDeck as set up, which would
+            // make a first install look like an update.
+            FlekWhatsNew.shared.noteStart()
             setupInitialRepositoriesIfNeeded()
             Task { await MultiRepoSearchModel.prefetchAllRepos() }
             Task { await FlekUDIDProfile.collectUDID() }
@@ -113,8 +116,10 @@ struct LCTabView: View {
             FlekMobileDataShortcut.shared.turnMobileDataBackOn()
             // The VPN goes off once JIT is on for an app in a window.
             FlekJITVPNWatch.shared.start()
-            // Newer releases of the apps FlekSt0re installed, at most daily.
+            // Newer releases of the apps FlekSt0re installed, and of FlekDeck
+            // where it is from there too, at most daily.
             FlekAppUpdates.shared.checkIfDue()
+            FlekSelfUpdate.shared.checkIfDue()
             await verifyAccess()
         }
         .onReceive(pub) { out in
@@ -158,6 +163,7 @@ struct LCTabView: View {
             // Like the access check, at most once a day: every other return
             // to the app asks nothing.
             FlekAppUpdates.shared.checkIfDue()
+            FlekSelfUpdate.shared.checkIfDue()
         }
         .onOpenURL { url in
             dispatchURL(url: url)
@@ -336,9 +342,13 @@ struct LCTabView: View {
         }
     }
     
+    /// Set on FlekDeck's first start, by every version: FlekWhatsNew reads it
+    /// to tell an update from a first install.
+    static let didSetupRepositoriesKey = "DidSetupDefaultRepositories"
+
     private func setupInitialRepositoriesIfNeeded() {
-        let didSetupKey = "DidSetupDefaultRepositories"
-        
+        let didSetupKey = Self.didSetupRepositoriesKey
+
         guard !UserDefaults.standard.bool(forKey: didSetupKey) else {
             return
         }

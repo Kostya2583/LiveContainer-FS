@@ -58,21 +58,32 @@ final class FlekAppUpdates: ObservableObject {
     }
 
     /// What one of the catalog's rows stands for on this device, where it is
-    /// installed: an update to offer, or an app to open.
+    /// installed: an update to offer, an app to open, or FlekDeck itself.
     enum RowState: Equatable {
         case update(LCAppModel)
         case open(LCAppModel)
+        /// FlekDeck's own row. It is neither installed from here nor opened:
+        /// an update of it is shown, where there is one (FlekSelfUpdate).
+        case flekDeck(hasUpdate: Bool)
 
-        var app: LCAppModel {
+        /// The app installed, where the row is one's.
+        var app: LCAppModel? {
             switch self {
             case .update(let app), .open(let app): return app
+            case .flekDeck: return nil
             }
         }
 
         var isUpdate: Bool {
-            if case .update = self { return true }
-            return false
+            switch self {
+            case .update: return true
+            case .open: return false
+            case .flekDeck(let hasUpdate): return hasUpdate
+            }
         }
+
+        /// FlekDeck's own row with no update to show: nothing to do there.
+        var isCurrentFlekDeck: Bool { self == .flekDeck(hasUpdate: false) }
     }
 
     /// How starting an update went.
@@ -227,8 +238,11 @@ final class FlekAppUpdates: ObservableObject {
     /// What a row of FlekSt0re's stands for here: Update while any copy of its
     /// app is behind the row's version, else Open, for the first copy. A
     /// skipped version is still offered on its own row: the user went looking
-    /// for it.
+    /// for it. FlekDeck's own row goes by what FlekDeck knows of itself.
     func rowState(for row: FSAppModel, installed: [Int: Installed]) -> RowState? {
+        if row.app_id == FlekSelfUpdate.catalogID {
+            return .flekDeck(hasUpdate: FlekSelfUpdate.shared.update != nil)
+        }
         guard let match = installed[row.app_id] else { return nil }
         if let behind = match.copies.first(where: { isBehind($0.app, record: $0.record, version: row.app_version) }) {
             return .update(behind.app)
@@ -240,6 +254,7 @@ final class FlekAppUpdates: ObservableObject {
 
     /// Rows of FlekSt0re's list, which carry each app's version and link.
     func noteRows(_ rows: [FSAppModel]) {
+        FlekSelfUpdate.shared.noteRows(rows)
         let tracked = trackedIDs()
         guard !tracked.isEmpty else { return }
         var changed = false

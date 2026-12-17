@@ -41,10 +41,14 @@ struct FlekInstallerView: View {
     @EnvironmentObject private var sharedModel: SharedModel
     @ObservedObject private var installQueue = LCInstallQueue.shared
     @ObservedObject private var appUpdates = FlekAppUpdates.shared
+    /// Watched for FlekDeck's own row.
+    @ObservedObject private var selfUpdate = FlekSelfUpdate.shared
     @StateObject private var viewModel = FlekstoreAppsListViewModel()
     @StateObject private var repoSearch = MultiRepoSearchModel()
     /// Why an update couldn't start, while that is shown.
     @State private var updateNotice: String?
+    /// The pop-up with FlekDeck's own update, from Update on its row.
+    @State private var showsSelfUpdate = false
 
     @State private var repos: [AppRepository] = []
     @State private var selectedRepoID: UUID?
@@ -158,6 +162,11 @@ struct FlekInstallerView: View {
     var body: some View {
         ZStack {
             Self.screenBG.ignoresSafeArea()
+                // Here rather than with the page's other sheets, whose chain
+                // of modifiers is long enough as it is.
+                .sheet(isPresented: $showsSelfUpdate) {
+                    FlekSelfUpdateSheet()
+                }
 
             // App list fills the whole area and scrolls *behind* the bars,
             // which float on top with transparent backgrounds.
@@ -1407,6 +1416,8 @@ struct FlekInstallerView: View {
                     report(problem.result, for: problem.app)
                 }
             }
+        case .flekDeck(let hasUpdate):
+            showsSelfUpdate = hasUpdate
         }
     }
 
@@ -2001,7 +2012,8 @@ struct FlekInstallerRow: View {
     var installState: FlekInstallState? = nil
     var isCompleted: Bool = false
     /// Where FlekSt0re installed this app already: the row offers to update
-    /// or open it instead of installing it again.
+    /// or open it instead of installing it again. FlekDeck's own row has its
+    /// update, or a mark that it is here.
     var installed: FlekAppUpdates.RowState? = nil
     var onInstall: () -> Void
     var onCancel: () -> Void = {}
@@ -2016,14 +2028,15 @@ struct FlekInstallerRow: View {
     /// Which trailing control the row is showing. Used as the animation key so
     /// install → cancel → done reads as one control changing, not three views
     /// cutting in and out.
-    private enum TrailingControl: Equatable { case install, cancel, done, update, open }
+    private enum TrailingControl: Equatable { case install, cancel, done, update, open, current }
 
     private var trailingControl: TrailingControl {
         if installState != nil { return .cancel }
         if showCheckmark { return .done }
         switch installed {
-        case .update?: return .update
+        case .update?, .flekDeck(hasUpdate: true)?: return .update
         case .open?: return .open
+        case .flekDeck?: return .current
         case nil: return .install
         }
     }
@@ -2031,7 +2044,7 @@ struct FlekInstallerRow: View {
     /// Update and Open are words in a capsule, which needs more room than the
     /// glyphs. Kept for the row's whole life, so the text beside it holds still
     /// while the control changes.
-    private var trailingWidth: CGFloat { installed == nil ? 32 : 64 }
+    private var trailingWidth: CGFloat { installed == nil || installed?.isCurrentFlekDeck == true ? 32 : 64 }
 
     private var controlTransition: AnyTransition {
         .opacity.combined(with: .scale(scale: 0.7))
@@ -2114,6 +2127,13 @@ struct FlekInstallerRow: View {
                 }
                 .buttonStyle(.plain)
                 .transition(controlTransition)
+            case .current:
+                // The glyph's own size and place, with nothing to tap.
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Color(.tertiaryLabel))
+                    .accessibilityLabel("lc.flek.installed".loc)
+                    .transition(controlTransition)
             case .update, .open:
                 // A word rather than a glyph, as the App Store has it: filled
                 // for an update, quiet for opening.

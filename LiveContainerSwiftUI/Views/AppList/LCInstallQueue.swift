@@ -246,6 +246,11 @@ final class LCInstallQueue: ObservableObject {
         }
     }
 
+    /// Whether anything is being downloaded or installed, or waits to be.
+    var isBusy: Bool {
+        items.contains(where: isActive)
+    }
+
     /// Hand-started installs (Import IPA / Install from URL), including ones that
     /// just finished or failed — those linger in `items` for a few seconds so the
     /// UI can show the final state before they disappear.
