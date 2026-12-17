@@ -192,24 +192,15 @@ final class FlekAppUpdates: ObservableObject {
             }
     }
 
-    /// The newer release of `app` that wasn't skipped, nor held back from,
-    /// if there is one: what the Updates section, the counts and the badges
-    /// go by. The catalog's rows and the app's page go by `rowState`, so a
-    /// copy held back can still be updated there.
+    /// The newer release of `app` that wasn't skipped, if there is one: what
+    /// the Updates section, the counts and the badges go by. The catalog's
+    /// rows and the app's page go by `rowState`.
     func update(for app: LCAppModel) -> Update? {
         guard let record = app.appInfo.flekCatalogRecord, record.isFlekstore,
               let release = releases[record.appID],
               isBehind(app, record: record, version: release.version),
-              !isHeldBack(record, from: release.version),
               skipped[record.appID] != release.version else { return nil }
         return Update(app: app, record: record, release: release)
-    }
-
-    /// Whether a copy put back to an older version on purpose is held back
-    /// from a release: the one that was current then, or one before it.
-    private func isHeldBack(_ record: FlekCatalogRecord, from version: String) -> Bool {
-        guard let held = record.heldBack, !held.isEmpty else { return false }
-        return !FlekCatalogVersion.isNewer(version, than: held)
     }
 
     /// The number on the Installer's icon. Worked out each time the home screen
@@ -280,6 +271,18 @@ final class FlekAppUpdates: ObservableObject {
     func notePage(_ page: FSAppDetail) {
         guard trackedIDs().contains(page.id) else { return }
         apply(page)
+        save()
+    }
+
+    /// A catalog install that has just ended. An older version chosen on the
+    /// app's page has an update waiting, offered at once: where it is the
+    /// first copy, what the page said came before there was an app to keep it
+    /// for, and nothing else would say it before the next check.
+    func noteInstalled(_ ref: FlekCatalogRef) {
+        guard let latest = ref.latest, !latest.isEmpty else { return }
+        if let kept = releases[ref.appID], !FlekCatalogVersion.isNewer(latest, than: kept.version) { return }
+        releases[ref.appID] = Release(version: latest, name: ref.name, icon: ref.icon, link: ref.catalogLink,
+                                      fileName: ref.catalogLink.flatMap { URL(string: $0)?.lastPathComponent })
         save()
     }
 

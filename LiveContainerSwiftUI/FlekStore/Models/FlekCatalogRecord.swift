@@ -33,13 +33,12 @@ struct FlekCatalogRef: Equatable {
     /// beside it and the app's page is opened with it, and the older file
     /// has the newest one's name.
     let catalogLink: String?
-    /// The catalog's latest as an older version was chosen in its place: the
-    /// copy is held back from that release, and is flagged only for a later
-    /// one (`FlekAppUpdates.update(for:)`).
-    let heldBack: String?
+    /// The catalog's latest as an older version was chosen in its place, which
+    /// is the copy's update from the start (`FlekAppUpdates.noteInstalled`).
+    let latest: String?
 
     init(appID: Int, version: String, date: String?, name: String, icon: String,
-         isExactVersion: Bool = false, catalogLink: String? = nil, heldBack: String? = nil) {
+         isExactVersion: Bool = false, catalogLink: String? = nil, latest: String? = nil) {
         self.appID = appID
         self.version = version
         self.date = date
@@ -47,7 +46,7 @@ struct FlekCatalogRef: Equatable {
         self.icon = icon
         self.isExactVersion = isExactVersion
         self.catalogLink = catalogLink
-        self.heldBack = heldBack
+        self.latest = latest
     }
 
     /// From one of FlekSt0re's rows. A custom source's `app_id` is only the
@@ -74,10 +73,6 @@ struct FlekCatalogRecord: Equatable {
     let name: String
     let icon: String
     let installedAt: Date
-    /// The release a copy put back to an older version on purpose is held
-    /// back from (`FlekCatalogRef.heldBack`). Gone with the next install over
-    /// it, an update among them.
-    let heldBack: String?
 
     init(ref: FlekCatalogRef, installURL: String, installedAt: Date = Date()) {
         source = Self.flekstore
@@ -88,7 +83,6 @@ struct FlekCatalogRecord: Equatable {
         name = ref.name
         icon = ref.icon
         self.installedAt = installedAt
-        heldBack = ref.heldBack
     }
 
     init?(plist: Any?) {
@@ -104,7 +98,6 @@ struct FlekCatalogRecord: Equatable {
         name = dictionary["name"] as? String ?? ""
         icon = dictionary["icon"] as? String ?? ""
         installedAt = dictionary["installedAt"] as? Date ?? .distantPast
-        heldBack = dictionary["heldBack"] as? String
     }
 
     /// Plist types only, as LCAppInfo.plist is written as a binary plist.
@@ -120,9 +113,6 @@ struct FlekCatalogRecord: Equatable {
         ]
         if let date {
             dictionary["date"] = date
-        }
-        if let heldBack {
-            dictionary["heldBack"] = heldBack
         }
         return dictionary
     }

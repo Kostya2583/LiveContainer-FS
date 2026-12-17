@@ -13,9 +13,8 @@
 //
 //  An older version is installed as a catalog install recorded as that very
 //  version (FlekCatalogRef.isExactVersion), so the app's record says what is
-//  on the device. Gone back to on purpose, it is held back from the release
-//  that was current then (FlekCatalogRef.heldBack): only a later one is
-//  flagged as an update, while its page and row still offer the latest.
+//  on the device. The latest is its update from the start, as for any other
+//  copy that is behind (FlekAppUpdates.noteInstalled).
 //
 
 import Foundation
@@ -111,11 +110,11 @@ enum FlekAppVersions {
     /// FlekSt0re download. Over the installed app in `folder`, where one is
     /// named, as an update goes: no question asked, and the app keeps its
     /// data, settings, name, icon and bundle ID. `latest` is the catalog's
-    /// version as it was chosen, the release the copy is held back from.
+    /// version as it was chosen, which the copy is offered next.
     @MainActor @discardableResult
     static func install(_ version: FSAppVersion, of app: FSAppModel, from link: String, name: String,
                         overrides: FlekInstallOverrides?, replacing folder: String?, asCopy: Bool,
-                        heldBackFrom latest: String) -> InstallItem {
+                        latest: String) -> InstallItem {
         // Kept for the app instead of the older version's link: see
         // FlekCatalogRef.catalogLink.
         let catalogLink = app.install_url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -127,7 +126,7 @@ enum FlekAppVersions {
             catalog: FlekCatalogRef(appID: app.app_id, version: version.version, date: version.createdAt,
                                     name: app.app_name, icon: app.app_icon, isExactVersion: true,
                                     catalogLink: catalogLink.isEmpty ? nil : catalogLink,
-                                    heldBack: latest.trimmingCharacters(in: .whitespacesAndNewlines)),
+                                    latest: latest.trimmingCharacters(in: .whitespacesAndNewlines)),
             replacing: folder,
             isCopy: asCopy,
             bundleID: app.app_bundle_id

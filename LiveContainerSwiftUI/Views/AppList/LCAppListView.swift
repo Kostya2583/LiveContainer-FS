@@ -2929,6 +2929,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                         .addObjects(from: urlSchemes as! [Any])
                 }
             }
+
+            // Now that the app is among those FlekDeck keeps updates for.
+            if let catalog = item.catalog {
+                FlekAppUpdates.shared.noteInstalled(catalog)
+            }
             
             // Don't rebuild here — the install item is still in
             // .installing phase so its slot won't be freed for the new

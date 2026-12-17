@@ -896,7 +896,7 @@ struct FlekAppDetailSheet: View {
                     overrides: chosen,
                     replacing: replaced?.appInfo.relativeBundlePath,
                     asCopy: request.asCopy,
-                    heldBackFrom: latestVersion
+                    latest: latestVersion
                 )
                 // As after the latest's copy: the queue owns the icon chosen.
                 if request.asCopy {
