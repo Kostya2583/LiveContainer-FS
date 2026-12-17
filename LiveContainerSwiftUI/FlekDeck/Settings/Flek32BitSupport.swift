@@ -201,7 +201,7 @@ final class Flek32BitSupport: ObservableObject {
 #if !targetEnvironment(simulator)
             // Nothing is offered for an app that could not start anyway: what
             // JIT still lacks is said first, as for any app with JIT.
-            try await FlekJITSetup.ensureReady()
+            try await FlekJITSetup.ensureReady(for: app)
 #endif
             guard try await support.offerDownload(for: app) else {
                 return false

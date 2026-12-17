@@ -171,6 +171,11 @@ final class LCSpringboardIconCell: UICollectionViewCell {
     private var percentHostingController: UIHostingController<PercentageText>?
     private var percentHostView: UIView? { percentHostingController?.view }
 
+    /// Over the icon while a launch of the app waits on FlekJIT's search (see
+    /// `LCJITSearchSignView`). Made the first time it shows, as few icons ever
+    /// do.
+    private var jitSearchSign: LCJITSearchSignView?
+
     /// Blue progress bar near bottom of icon (download phase).
     private let progressTrack: UIView = {
         let v = UIView()
@@ -410,6 +415,8 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         installOverlay.frame = iconImageView.bounds
         installOverlay.layer.cornerRadius = iconCornerRadius
         installOverlay.clipsToBounds = true
+        jitSearchSign?.frame = iconImageView.bounds
+        jitSearchSign?.layer.cornerRadius = iconCornerRadius
         failedSymbol.frame = installOverlay.bounds
         // Spinning ring (indeterminate state)
         let spinnerSize = iconS * 0.55
@@ -622,6 +629,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         pairPartnerIcon.image = nil
         setNotificationCount(0)
         updateArrowBadge.isHidden = true
+        setLookingForJIT(false)
         installOverlay.isHidden = true
         spinnerRingView.isHidden = true
         stopSpinnerAnimation()
@@ -668,6 +676,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
         // update badge. Worked out for every item, as a cell refreshed in place
         // for another item must not keep the last one's.
         var notificationCount = 0
+        var isLookingForJIT = false
         updateArrowBadge.isHidden = true
         switch item {
         case .defaultApp(let kind):
@@ -689,6 +698,7 @@ final class LCSpringboardIconCell: UICollectionViewCell {
                                                     cacheKey: Self.iconCacheKey(for: app, darkMode: darkMode))
             setName(app.appInfo.displayName(), shared: app.uiIsShared)
             showBadges(for: app)
+            isLookingForJIT = app.isLookingForJIT
             isPlaceholderCell = false
 
         case .installing(let inst):
@@ -705,7 +715,28 @@ final class LCSpringboardIconCell: UICollectionViewCell {
             isPlaceholderCell = true
         }
         setNotificationCount(notificationCount)
+        setLookingForJIT(isLookingForJIT)
         setPairRow(for: item, darkMode: darkMode)
+    }
+
+    /// Shows or takes away the sign of FlekJIT's search over the icon.
+    private func setLookingForJIT(_ looking: Bool) {
+        guard looking else {
+            jitSearchSign?.stopSpinning()
+            jitSearchSign?.isHidden = true
+            return
+        }
+        let sign: LCJITSearchSignView
+        if let jitSearchSign {
+            sign = jitSearchSign
+        } else {
+            sign = LCJITSearchSignView(frame: iconImageView.bounds)
+            sign.layer.cornerRadius = iconCornerRadius
+            iconImageView.addSubview(sign)
+            jitSearchSign = sign
+        }
+        sign.isHidden = false
+        sign.startSpinning()
     }
 
     /// Shows `count` in the notification badge, or no badge at all for 0.
@@ -1113,6 +1144,94 @@ final class LCSpringboardIconCell: UICollectionViewCell {
 final class LCIconCellSnapshotView: UIView {
     /// Reference to the delete button snapshot for animate-in during drag.
     var deleteButtonSnapshot: UIView?
+}
+
+// MARK: - FlekJIT's search
+
+/// Over an app's icon while a launch of it waits on FlekJIT's search for this
+/// iPhone's pairing service (FlekJITPort), which can take more than ten
+/// seconds: the icon dimmed as an install dims it, and the ring an install
+/// turns while it prepares, around the bolt of the JIT mark. The list draws
+/// the same in SwiftUI, `FlekJITSearchSign`.
+private final class LCJITSearchSignView: UIView {
+    private let ringView = UIView()
+    private let trackLayer = CAShapeLayer()
+    private let fillLayer = CAShapeLayer()
+    private let boltView = UIImageView()
+    /// The size the bolt was last drawn at: drawn again only when the icon
+    /// changes size.
+    private var boltSize: CGFloat = 0
+
+    private static let spinKey = "spinnerRotation"
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        layer.cornerCurve = .continuous
+        clipsToBounds = true
+
+        trackLayer.fillColor = nil
+        trackLayer.strokeColor = UIColor.white.withAlphaComponent(0.25).cgColor
+        trackLayer.lineWidth = 5
+        fillLayer.fillColor = nil
+        fillLayer.strokeColor = UIColor(red: 0/255, green: 117/255, blue: 255/255, alpha: 1).cgColor
+        fillLayer.lineWidth = 5
+        fillLayer.lineCap = .round
+        fillLayer.strokeEnd = 0.7
+        ringView.layer.addSublayer(trackLayer)
+        ringView.layer.addSublayer(fillLayer)
+        addSubview(ringView)
+
+        boltView.tintColor = .white
+        boltView.contentMode = .center
+        addSubview(boltView)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // The install's ring, a little over half the icon across.
+        let ringSide = bounds.width * 0.55
+        let ringFrame = CGRect(x: (bounds.width - ringSide) / 2, y: (bounds.height - ringSide) / 2,
+                               width: ringSide, height: ringSide)
+        ringView.frame = ringFrame
+        boltView.frame = ringFrame
+        let ringBounds = CGRect(origin: .zero, size: ringFrame.size)
+        let path = UIBezierPath(ovalIn: ringBounds).cgPath
+        // Set in place, rather than grown into from the last size.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        trackLayer.frame = ringBounds
+        trackLayer.path = path
+        fillLayer.frame = ringBounds
+        fillLayer.path = path
+        CATransaction.commit()
+        let size = (bounds.width * 0.2).rounded()
+        if size > 0, size != boltSize {
+            boltSize = size
+            boltView.image = UIImage(systemName: FlekSymbol.jit,
+                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: .semibold))
+        }
+    }
+
+    func startSpinning() {
+        guard fillLayer.animation(forKey: Self.spinKey) == nil else { return }
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = CGFloat.pi * 2
+        spin.duration = 1.0
+        spin.repeatCount = .infinity
+        spin.isRemovedOnCompletion = false
+        fillLayer.add(spin, forKey: Self.spinKey)
+    }
+
+    func stopSpinning() {
+        fillLayer.removeAnimation(forKey: Self.spinKey)
+    }
 }
 // MARK: - SwiftUI percentage text with numeric content transition
 

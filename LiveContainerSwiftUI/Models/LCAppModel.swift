@@ -32,6 +32,20 @@ class LCAppModel: ObservableObject, Hashable {
     @Published var isAppRunning = false
     @Published var isSigningInProgress = false
     @Published var signProgress = 0.0
+    /// While a launch of the app waits on FlekJIT's search for this iPhone's
+    /// pairing service, which can take more than ten seconds: the home screen
+    /// shows it on the app's icon. Set on the main queue, by
+    /// `FlekJITSetup.ensureReady(for:)`.
+    @Published var isLookingForJIT = false {
+        didSet {
+            if isLookingForJIT != oldValue {
+                NotificationCenter.default.post(name: Self.lookingForJITDidChange, object: self)
+            }
+        }
+    }
+    /// Posted as `isLookingForJIT` changes, with the app as its object: for the
+    /// home grid, whose icons are drawn once and then told what changed.
+    static let lookingForJITDidChange = Notification.Name("LCAppModelLookingForJITDidChange")
     private var observer : NSKeyValueObservation?
     
     @Published var uiIsJITNeeded : Bool {
@@ -531,7 +545,7 @@ class LCAppModel: ObservableObject, Hashable {
             // Asked before the app is recorded below as the one to start: a
             // guest started without a working JIT setup fails as it launches,
             // which the user only learns the next time FlekDeck opens.
-            try await FlekJITSetup.ensureReady()
+            try await FlekJITSetup.ensureReady(for: self)
         }
 #endif
         // Location Spoofer is a Premium feature, asked here for the same

@@ -81,6 +81,9 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     /// A launch held back for what the device is connected through, to be
     /// started once that has changed. The warning stays up meanwhile.
     @State private var waitingLaunch: (() async -> Void)?
+    /// The app that launch is of, whose icon shows a search for the pairing
+    /// service made while it waits.
+    @State private var waitingApp: LCAppModel?
     @State private var connectionWatch: FlekJITSetup.ConnectionWatch?
     @State private var isRetryingLaunch = false
     /// The FlekJIT shortcut has been run for the launch that waits, which it
@@ -1501,7 +1504,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 try await app.runApp(multitask: false)
             }
         } catch let notReady as FlekJITSetup.NotReady {
-            showJITNotReady(notReady) {
+            showJITNotReady(notReady, of: app) {
                 await launchHomeApp(app, parallel: parallel)
             }
         } catch is FlekLocationSpoofer.PremiumNeeded {
@@ -1516,10 +1519,12 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     /// is missing is the connection, which the user is about to change, the
     /// launch is kept and started once they have, with the warning up until
     /// then: Control Center opens over it.
-    private func showJITNotReady(_ notReady: FlekJITSetup.NotReady, retry: @escaping () async -> Void) {
+    private func showJITNotReady(_ notReady: FlekJITSetup.NotReady, of app: LCAppModel? = nil,
+                                 retry: @escaping () async -> Void) {
         vpnFixLaunch = nil
         if let message = notReady.messageWhileWaiting {
             waitingLaunch = retry
+            waitingApp = app
             if connectionWatch == nil {
                 connectionWatch = FlekJITSetup.ConnectionWatch {
                     retryWaitingLaunch()
@@ -1577,6 +1582,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
 
     private func stopWaitingForConnection() {
         waitingLaunch = nil
+        waitingApp = nil
         connectionWatch = nil
         hasRunShortcutForLaunch = false
     }
@@ -1608,7 +1614,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 }
                 guard let launch = waitingLaunch else { return }
                 do {
-                    try await FlekJITSetup.ensureReady()
+                    try await FlekJITSetup.ensureReady(for: waitingApp)
                     // Off mobile data, and the device not answering yet: what
                     // the shortcut switched is still taking.
                     if afterShortcut, attempt < tries - 1, !(await FlekBuiltInJIT.isDeviceReachable()) {
@@ -3224,7 +3230,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         do {
             try await appFound.runApp(multitask: nil, containerFolderName: container, urlStr: urlStr, forceJIT: forceJIT)
         } catch let notReady as FlekJITSetup.NotReady {
-            showJITNotReady(notReady) {
+            showJITNotReady(notReady, of: appFound) {
                 await launchAppWithBundleId(bundleId: bundleId, container: container, urlStr: urlStr, forceJIT: forceJIT)
             }
         } catch is FlekLocationSpoofer.PremiumNeeded {

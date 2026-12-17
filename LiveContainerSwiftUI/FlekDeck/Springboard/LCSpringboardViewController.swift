@@ -84,9 +84,17 @@ final class LCSpringboardViewController: UIViewController {
         // icons gain or lose the link and partner icon under their names.
         NotificationCenter.default.addObserver(self, selector: #selector(splitPairsChanged),
                                                name: FlekSplitPairStore.didChange, object: nil)
+        // A launch that waits on FlekJIT's search for the pairing service, or
+        // is done with it: the app's icon shows the search meanwhile.
+        NotificationCenter.default.addObserver(self, selector: #selector(lookingForJITChanged),
+                                               name: LCAppModel.lookingForJITDidChange, object: nil)
     }
 
     @objc private func splitPairsChanged() {
+        refreshVisibleItems()
+    }
+
+    @objc private func lookingForJITChanged() {
         refreshVisibleItems()
     }
 

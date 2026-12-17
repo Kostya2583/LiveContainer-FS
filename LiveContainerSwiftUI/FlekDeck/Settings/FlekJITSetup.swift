@@ -127,7 +127,8 @@ enum FlekBuiltInJIT {
     /// turns connections down (`FlekJITPort.Lookup.turnedDownOn`). With mobile
     /// data in use beside Wi-Fi it is made: the service may have moved there as
     /// anywhere, and mobile data is the reason only where it is not found.
-    static func findMovedService() async -> FlekJITPort.Lookup {
+    /// - Parameter willSearch: Called on the main queue as the search begins.
+    static func findMovedService(willSearch: (() -> Void)? = nil) async -> FlekJITPort.Lookup {
         let lookup = await FlekJITPort.find(search: false)
         guard lookup.found == nil, lookup.turnedDownOn == nil else {
             return lookup
@@ -140,7 +141,8 @@ enum FlekBuiltInJIT {
         // and again (LCAppListView), and searching each time would hold it up
         // for longer than the switching takes.
         let interval: TimeInterval = connection == .wifiAndMobileData ? 120 : 0
-        return FlekJITPort.Lookup(found: await FlekJITPort.search(atMostEvery: interval), turnedDownOn: nil)
+        return FlekJITPort.Lookup(found: await FlekJITPort.search(atMostEvery: interval, willSearch: willSearch),
+                                  turnedDownOn: nil)
     }
 
     /// Whether StikJIT's error says that this iPhone turned the session down
@@ -386,8 +388,12 @@ enum FlekJITSetup {
     }
 
     /// Throws `NotReady` where starting an app with JIT would only fail.
+    /// - Parameter app: The app about to be started, whose icon shows the
+    ///   search for this iPhone's pairing service where it has moved off its
+    ///   port: that takes more than ten seconds where nothing is found, with
+    ///   nothing else on the screen meanwhile.
     @MainActor
-    static func ensureReady() async throws {
+    static func ensureReady(for app: LCAppModel? = nil) async throws {
         // Installed with TrollStore, an app has JIT from the start, and no
         // enabler is asked for it whatever is chosen here.
         if access("\(Bundle.main.bundlePath)/../_TrollStore", F_OK) == 0 {
@@ -399,7 +405,10 @@ enum FlekJITSetup {
         }
         switch enabler {
         case .StikJITHeadless:
-            try await ensureBuiltInReady()
+            defer { app?.isLookingForJIT = false }
+            try await ensureBuiltInReady {
+                app?.isLookingForJIT = true
+            }
         case .SideJITServer:
             // What a fresh install is set to, with nothing filled in.
             let address = defaults.string(forKey: "LCSideJITServerAddress") ?? ""
@@ -413,8 +422,10 @@ enum FlekJITSetup {
         }
     }
 
+    /// - Parameter willSearch: Called on the main queue as a search for the
+    ///   pairing service begins.
     @MainActor
-    private static func ensureBuiltInReady() async throws {
+    private static func ensureBuiltInReady(willSearch: @escaping () -> Void) async throws {
         if let blocker = FlekBuiltInJIT.blocker {
             throw NotReady(message: blocker)
         }
@@ -458,7 +469,7 @@ enum FlekJITSetup {
                 // one that still is not found leaves the launch nothing to start
                 // JIT through, and a network is asked for; on Wi-Fi alone that
                 // is left to the launch, as it was.
-                let lookup = await FlekBuiltInJIT.findMovedService()
+                let lookup = await FlekBuiltInJIT.findMovedService(willSearch: willSearch)
                 if lookup.found == nil {
                     // As it is once the search is over, which takes a while:
                     // iOS starts and stops using mobile data beside Wi-Fi by
@@ -492,7 +503,7 @@ enum FlekJITSetup {
             }
         }
         // No VPN of FlekDeck's own, which leaves LocalDevVPN.
-        let lookup = await FlekBuiltInJIT.findMovedService()
+        let lookup = await FlekBuiltInJIT.findMovedService(willSearch: willSearch)
         if lookup.found == nil {
             // Turned down: no host paired. Over mobile data the rest decides,
             // as JIT cannot start there whatever is paired.

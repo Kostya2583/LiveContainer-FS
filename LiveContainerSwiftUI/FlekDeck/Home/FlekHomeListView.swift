@@ -264,7 +264,7 @@ struct FlekHomeListView<Menu: View>: View {
                 FlekInstallIcon(state: update.installState, size: 68, corner: 15,
                                 image: app.appInfo.iconIsDarkIcon(darkModeIcon))
             } else {
-                Image(uiImage: app.appInfo.iconIsDarkIcon(darkModeIcon)).resizable().scaledToFill()
+                FlekListAppIcon(app: app, image: app.appInfo.iconIsDarkIcon(darkModeIcon))
             }
         case .installing, .placeholder:
             Color.clear
@@ -292,6 +292,25 @@ struct FlekHomeListView<Menu: View>: View {
         return false
     }
 
+}
+
+/// An installed app's icon in the list, and over it the sign of FlekJIT's
+/// search while a launch of the app waits on it. Watches the app, which the
+/// list itself does not.
+private struct FlekListAppIcon: View {
+    @ObservedObject var app: LCAppModel
+    let image: UIImage
+
+    var body: some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFill()
+            .overlay {
+                if app.isLookingForJIT {
+                    FlekJITSearchSign(size: 68)
+                }
+            }
+    }
 }
 
 /// Tuning knob for the list row surface. Matches the value `flekGlassCard`
