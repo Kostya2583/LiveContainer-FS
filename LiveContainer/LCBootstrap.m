@@ -3,6 +3,7 @@
 #import "LCSharedUtils.h"
 #import "UIKitPrivate.h"
 #import "utils.h"
+#import "Localization.h"
 
 #include <mach/mach.h>
 #include <mach-o/dyld.h>
@@ -141,7 +142,7 @@ static void LCShowJITNotice(int attempt) {
     notice.clipsToBounds = YES;
     notice.translatesAutoresizingMaskIntoConstraints = NO;
     UILabel *label = [UILabel new];
-    label.text = @"JIT is on. You can go back online.";
+    label.text = @"lc.flek.launch.jitOnBackOnline".loc;
     label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
     label.textColor = UIColor.whiteColor;
     label.textAlignment = NSTextAlignmentCenter;
@@ -277,14 +278,14 @@ static NSString *enableJITWithStikJIT(NSString *docPath) {
         NSTimeInterval now = MAX(clock, [shared doubleForKey:@"FSAccessClockHighWaterMark"]);
         BOOL justConfirmed = fabs(clock - [shared doubleForKey:@"FlekPremiumConfirmedAt"]) < 60;
         if (!justConfirmed && [shared doubleForKey:@"FlekPremiumUntil"] <= now) {
-            return @"FlekJIT needs Premium. Open FlekDeck to renew Premium, or choose StikDebug in Settings › JIT, which is free.";
+            return @"lc.flek.launch.flekJITPremium".loc;
         }
     }
 
     __block NSError *error;
     NSExtension *ext = [NSExtension extensionWithIdentifier:LCSharedUtils.liveProcessBundleIdentifier error:&error];
     if (!ext) {
-        return [@"StikJIT was required, but LiveProcess is missing.\n" stringByAppendingString:error.localizedDescription];
+        return [NSString stringWithFormat:@"lc.flek.launch.stikJITNoLiveProcess %@".loc, error.localizedDescription ?: @""];
     }
     
     // FIXME:
@@ -307,7 +308,7 @@ static NSString *enableJITWithStikJIT(NSString *docPath) {
             sandboxExtension = @(sandboxExtStr);
             [NSUserDefaults.lcSharedDefaults setValue:sandboxExtension forKey:key];
         } else {
-            return @"Failed to resolve pairing file/DDI sandbox token? Please launch using primary FlekDeck first and try again.";
+            return @"lc.flek.launch.sandboxToken".loc;
         }
     }
     
@@ -348,7 +349,7 @@ static NSString *enableJITWithStikJIT(NSString *docPath) {
         error = jitError;
     };
     ext.requestInterruptionBlock = ^(NSUUID *uuid) {
-        error = [NSError errorWithDomain:@"StikJIT" code:1 userInfo:@{NSLocalizedDescriptionKey: @"LiveProcess hosting StikJIT has crashed"}];
+        error = [NSError errorWithDomain:@"StikJIT" code:1 userInfo:@{NSLocalizedDescriptionKey: @"lc.flek.launch.jitHelperCrashed".loc}];
     };
     [ext beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *uuid) {
         CFRunLoopStop(CFRunLoopGetMain());
@@ -362,7 +363,7 @@ static NSString *enableJITWithStikJIT(NSString *docPath) {
     if (checkJITEnabled()) {
         return nil;
     }
-    return error ? [@"FlekJIT failed: " stringByAppendingString:error.localizedDescription] : nil;
+    return error ? [NSString stringWithFormat:@"lc.flek.launch.flekJITFailed %@".loc, error.localizedDescription] : nil;
 }
 
 void overwriteMainCFBundle(void) {
@@ -559,7 +560,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     if (!LCSharedUtils.certificatePassword && !isSideStore) {
 #if !TARGET_OS_SIMULATOR
         if(@available(iOS 26.0 ,*))  {
-            return @"JITLess mode is required since iOS 26. Please set it up in settings. \nPlease go to FlekDeck Settings -> General -> Import Certificate";
+            return @"lc.flek.launch.jitLessRequired".loc;
         }
 #endif
         // First of all, let's check if we have JIT
@@ -567,7 +568,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
             usleep(1000*100);
         }
         if (!checkJITEnabled()) {
-            appError = @"JIT was not enabled. If you want to use FlekDeck without JIT, setup JITLess mode in settings.";
+            appError = @"lc.flek.launch.jitNotEnabled".loc;
             return appError;
         }
     }
@@ -622,7 +623,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     }
     
     if(!guestAppInfo) {
-        return @"App bundle not found! Unable to read LCAppInfo.plist.";
+        return @"lc.flek.launch.appInfoMissing".loc;
     }
     
     if([guestAppInfo[@"doUseLCBundleId"] boolValue] ) {
@@ -648,7 +649,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     NSBundle *appBundle = [[NSBundle alloc] initWithPathForMainBundle:bundlePath];
     
     if(!appBundle) {
-        return @"App not found";
+        return @"lc.flek.launch.appNotFound".loc;
     }
     
     // find container in Info.plist
@@ -658,7 +659,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     }
 
     if(dataUUID == nil) {
-        return @"Container not found!";
+        return @"lc.flek.launch.containerNotFound".loc;
     }
     
     if(isLiveProcess && !isSideStore) {
@@ -757,7 +758,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
                     bookmarkURL = [NSURL URLByResolvingBookmarkData:bookmarkData options:(1<<10) relativeToURL:nil bookmarkDataIsStale:&isStale error:&err];
                     bool access = [bookmarkURL startAccessingSecurityScopedResource];
                     if(!bookmarkURL || !access) {
-                        return [@"Bookmark resolution failed or unable to access the container. You might need to readd the data storage. %@" stringByAppendingString:err.localizedDescription];
+                        return [NSString stringWithFormat:@"lc.flek.launch.bookmarkFailed %@".loc, err.localizedDescription ?: @""];
                     }
                     [lcUserDefaults removeObjectForKey:@"error"];
                 }
@@ -843,7 +844,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
 
     // Overwrite executable info
     if(!appBundle.executablePath) {
-        return @"App's executable path not found. Please try force re-signing or reinstalling this app.";
+        return @"lc.flek.launch.noExecutable".loc;
     }
 
     NSMutableArray<NSString *> *objcArgv = NSProcessInfo.processInfo.arguments.mutableCopy;
@@ -918,12 +919,12 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     if(is32bit) {
         [lcUserDefaults removeObjectForKey:@"LC32BitTranslationLayerLogFile"];
         if (!isJitEnabled) {
-            return @"JIT is required to run 32-bit apps.";
+            return @"lc.flek.launch.jitFor32Bit".loc;
         }
         
         NSString *selected32BitLayer = guestAppInfo[@"selected32BitEmulator"] ?: [lcSharedDefaults stringForKey:@"LCSelected32BitEmulator"];
         if(selected32BitLayer.length == 0) {
-            appError = @"No 32-bit emulator selected";
+            appError = @"lc.flek.launch.no32BitEmulator".loc;
             NSLog(@"[LCBootstrap] %@", appError);
             *path = oldPath;
             return appError;
@@ -933,7 +934,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
             selected32bitLayerBundle = [NSBundle bundleWithPath:[NSString stringWithFormat:@"%@/Applications/%@", appGroupFolder.path, selected32BitLayer]];
         }
         if(!selected32bitLayerBundle) {
-            appError = @"Cannot find the selected 32-bit emulator app. Is it available as Shared App?";
+            appError = @"lc.flek.launch.32BitEmulatorMissing".loc;
             NSLog(@"[LCBootstrap] %@", appError);
             *path = oldPath;
             return appError;
@@ -1012,7 +1013,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     // Find main()
     appMain = getAppEntryPoint(appHandle);
     if (!appMain) {
-        appError = @"Could not find the main entry point";
+        appError = @"lc.flek.launch.noEntryPoint".loc;
         NSLog(@"[LCBootstrap] %@", appError);
         *path = oldPath;
         return appError;
@@ -1028,7 +1029,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         char *argv32[] = {(char*)appExecPath, (char*)*path, NULL};
         ret = appMain(sizeof(argv32)/sizeof(*argv32) - 1, argv32, environ);
     }
-    return [NSString stringWithFormat:@"App returned from its main function with code %d.", ret];
+    return [NSString stringWithFormat:@"lc.flek.launch.mainReturned %d".loc, ret];
 }
 
 static void exceptionHandler(NSException *exception) {

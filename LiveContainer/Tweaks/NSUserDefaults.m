@@ -35,6 +35,16 @@ NSString* appContainerPath = 0;
 void NUDGuestHooksInit(void) {
     appContainerPath = [NSString stringWithUTF8String:getenv("HOME")];
     appContainerURL = [NSURL URLWithString:appContainerPath];
+#if !TARGET_OS_SIMULATOR
+    // A language picked for FlekDeck alone, in its settings or under it in the
+    // Settings app, and the device's own: read while kCFPreferencesCurrentApplication
+    // is still FlekDeck, and before the preferences are pointed at the guest app's
+    // container below.
+    NSArray* flekDeckLanguages = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesCurrentApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+    NSArray* deviceLanguages = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+    if(![flekDeckLanguages isKindOfClass:NSArray.class]) flekDeckLanguages = nil;
+    if(![deviceLanguages isKindOfClass:NSArray.class]) deviceLanguages = nil;
+#endif
     
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wundeclared-selector"
@@ -78,19 +88,34 @@ void NUDGuestHooksInit(void) {
 
 #if !TARGET_OS_SIMULATOR
     NSString* selectedLanguage = NSUserDefaults.guestAppInfo[@"LCSelectedLanguage"];
+    // The languages bundles are localized in, which this process started with
+    // as FlekDeck's: the one picked for the app in FlekDeck, where there is one.
+    // An app given none takes the device's, rather than one picked for
+    // FlekDeck alone.
+    NSArray* userLanguages = nil;
     if(selectedLanguage) {
         [newStandardUserDefaults setObject:@[selectedLanguage] forKey:@"AppleLanguages"];
+        userLanguages = @[selectedLanguage];
+    } else {
+        [newStandardUserDefaults removeObjectForKey:@"AppleLanguages"];
+        if(flekDeckLanguages.count > 0 && deviceLanguages.count > 0) {
+            userLanguages = deviceLanguages;
+        }
+    }
+    if(userLanguages) {
         CFMutableArrayRef* _CFBundleUserLanguages = getCachedSymbol(@"__CFBundleUserLanguages", coreFoundationHeader);
         if(!_CFBundleUserLanguages) {
             _CFBundleUserLanguages = litehook_find_dsc_symbol(coreFoundationPath, "__CFBundleUserLanguages");
-            uint64_t offset = (uint64_t)((void*)_CFBundleUserLanguages - (void*)coreFoundationHeader);
-            saveCachedSymbol(@"__CFBundleUserLanguages", coreFoundationHeader, offset);
+            // Not saved, nor written through, if it could not be found.
+            if(_CFBundleUserLanguages) {
+                uint64_t offset = (uint64_t)((void*)_CFBundleUserLanguages - (void*)coreFoundationHeader);
+                saveCachedSymbol(@"__CFBundleUserLanguages", coreFoundationHeader, offset);
+            }
         }
-        // set _CFBundleUserLanguages to selected languages
-        NSMutableArray* newUserLanguages = [NSMutableArray arrayWithObjects:selectedLanguage, nil];
-        *_CFBundleUserLanguages = (__bridge CFMutableArrayRef)newUserLanguages;
-    } else {
-        [newStandardUserDefaults removeObjectForKey:@"AppleLanguages"];
+        if(_CFBundleUserLanguages) {
+            // Kept for the life of the process, as CoreFoundation's own is.
+            *_CFBundleUserLanguages = (CFMutableArrayRef)CFBridgingRetain([userLanguages mutableCopy]);
+        }
     }
 #endif
     

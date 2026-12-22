@@ -58,7 +58,7 @@ enum FlekDefaultAppKind: String, CaseIterable, Identifiable {
         switch self {
         case .flekstore: return "FlekSt0re"
         case .settings: return "lc.tabView.settings".loc
-        case .installer: return "Installer"
+        case .installer: return "lc.flek.installer.appName".loc
         }
     }
 

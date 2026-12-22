@@ -1660,7 +1660,7 @@ class AppInfoProvider {
            let app = apps.first(where: { $0.appUUID == uuid }) {
             return app.appName
         }
-        return apps.last?.appName ?? "App"
+        return apps.last?.appName ?? "lc.flek.multitask.app".loc
     }
 
     /// The running app `uuid` names, if it is still running.
@@ -3909,7 +3909,7 @@ class AppInfoProvider {
             return
         }
         
-        let appName = appInfo?.displayName() ?? "Unknown App"
+        let appName = appInfo?.displayName() ?? "lc.flek.multitask.unknownApp".loc
         let appModel = DockAppModel(appName: appName, appUUID: appUUID, appInfo: appInfo, view: view)
 
         // Hidden the instant it is registered, not when the animation gets around
@@ -5569,7 +5569,7 @@ struct SwitcherBarContentView: View {
                     .stableBarGlass(capsule: false)
                     .frame(width: width)
             }
-            .accessibilityLabel("Hide Switcher Bar")
+            .accessibilityLabel("lc.flek.multitask.hideBar".loc)
 
             BarControlButton(action: toggleAppSwitcher) {
                 FrontmostAppIcon(slide: dockManager.quickSwitchButtonSlide,
@@ -5578,7 +5578,7 @@ struct SwitcherBarContentView: View {
                     .stableBarGlass(capsule: false)
                     .frame(width: width)
             }
-            .accessibilityLabel("App Switcher")
+            .accessibilityLabel("lc.flek.multitask.appSwitcher".loc)
             .modifier(QuickSwitchSwipe())
             .modifier(SplitLiftGesture())
 
@@ -5591,7 +5591,7 @@ struct SwitcherBarContentView: View {
                     .stableBarGlass(capsule: false)
                     .frame(width: width)
             }
-            .accessibilityLabel("Home")
+            .accessibilityLabel("lc.flek.multitask.home".loc)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -5608,13 +5608,13 @@ struct SwitcherBarContentView: View {
                            height: MultitaskDockManager.Constants.barButtonSize)
                     .stableBarGlass(capsule: false)
             }
-            .accessibilityLabel("Hide Switcher Bar")
+            .accessibilityLabel("lc.flek.multitask.hideBar".loc)
 
             // Middle: App switcher button
             BarControlButton(action: toggleAppSwitcher) {
                 BarAppButtonLabel(showsCloseAll: dockManager.barShowsCloseAll)
             }
-            .accessibilityLabel("App Switcher")
+            .accessibilityLabel("lc.flek.multitask.appSwitcher".loc)
             .modifier(QuickSwitchSwipe())
             .modifier(SplitLiftGesture())
 
@@ -5628,7 +5628,7 @@ struct SwitcherBarContentView: View {
                            height: MultitaskDockManager.Constants.barButtonSize)
                     .stableBarGlass(capsule: false)
             }
-            .accessibilityLabel("Home")
+            .accessibilityLabel("lc.flek.multitask.home".loc)
         }
     }
     
@@ -5748,7 +5748,7 @@ struct FrontmostAppIconLabel: View {
             return [Page(id: app?.appUUID ?? "", app: app, nameWidth: dockManager.barMenuNameWidth,
                          width: dockManager.barMenuWidth, x: 0)]
         }
-        let name = { (uuid: String) in dockManager.dockApp(uuid)?.appName ?? "App" }
+        let name = { (uuid: String) in dockManager.dockApp(uuid)?.appName ?? "lc.flek.multitask.app".loc }
         return position.pages(gap: 0) { dockManager.barMenuWidth(forName: name($0)) }.map { page in
             Page(id: page.id, app: dockManager.dockApp(page.id),
                  nameWidth: dockManager.barMenuNameWidth(forName: name(page.id)),
@@ -5860,7 +5860,7 @@ private struct CloseAllLabel: View {
             Image(systemName: "xmark")
                 .font(.system(size: 14, weight: .semibold))
                 .modifier(SymbolBounce(value: bounce))
-            Text("Close all")
+            Text("lc.flek.multitask.closeAll".loc)
                 .font(.system(size: 14, weight: .medium))
                 .lineLimit(1)
         }
@@ -5905,7 +5905,7 @@ private struct AppIconAndName: View {
             // The capsule grows to fit this up to `barMenuMaxWidth`. Past that it
             // stops, and the name is what gives way: it shrinks first, and only
             // truncates once there is nothing left to shrink.
-            Text(app?.appName ?? "App")
+            Text(app?.appName ?? "lc.flek.multitask.app".loc)
                 .foregroundColor(.barGlyph)
                 .font(.system(size: 14, weight: .medium))
                 .lineLimit(1)
@@ -6546,13 +6546,13 @@ struct AppSwitcherOverlay: View {
             }
         }
         .ignoresSafeArea()
-        .alert("Close All Apps?", isPresented: $showCloseAllConfirm) {
-            Button("Cancel", role: .cancel) { }
-            Button("Close All", role: .destructive) {
+        .alert("lc.flek.multitask.closeAllTitle".loc, isPresented: $showCloseAllConfirm) {
+            Button("lc.common.cancel".loc, role: .cancel) { }
+            Button("lc.flek.multitask.closeAllConfirm".loc, role: .destructive) {
                 dockManager.closeAllApps()
             }
         } message: {
-            Text("This closes every open app.")
+            Text("lc.flek.multitask.closeAllMessage".loc)
         }
         // Note: background-tap-to-dismiss is deliberately NOT here on the ZStack.
         // It lives on the backdrop layer above, so it is governed by hit testing
@@ -6606,7 +6606,7 @@ struct AppSwitcherOverlay: View {
                     .contentShape(Circle())
             }
             .buttonStyle(BarControlButtonStyle())
-            .accessibilityLabel(dockManager.prefersFloatingButton ? "Use Switcher Bar" : "Hide Switcher Bar")
+            .accessibilityLabel((dockManager.prefersFloatingButton ? "lc.flek.multitask.useBar" : "lc.flek.multitask.hideBar").loc)
             .modifier(ChinControlEntrance(shown: isPresented || opensOverBar, index: 0, from: -1))
 
             Button(action: askToCloseAll) {
@@ -6630,7 +6630,7 @@ struct AppSwitcherOverlay: View {
                     .contentShape(Circle())
             }
             .buttonStyle(BarControlButtonStyle())
-            .accessibilityLabel("Home")
+            .accessibilityLabel("lc.flek.multitask.home".loc)
             .modifier(ChinControlEntrance(shown: isPresented || opensOverBar, index: 2, from: 1))
         }
         // Sized and spaced exactly as the real bar sizes and spaces its own
@@ -6702,7 +6702,7 @@ struct AppSwitcherOverlay: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(BarControlButtonStyle())
-            .accessibilityLabel(dockManager.prefersFloatingButton ? "Use Switcher Bar" : "Hide Switcher Bar")
+            .accessibilityLabel((dockManager.prefersFloatingButton ? "lc.flek.multitask.useBar" : "lc.flek.multitask.hideBar").loc)
             .modifier(ChinControlEntrance(shown: isPresented, index: 0, from: 0))
 
             Button(action: askToCloseAll) {
@@ -6716,7 +6716,7 @@ struct AppSwitcherOverlay: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(BarControlButtonStyle())
-            .accessibilityLabel("Close all")
+            .accessibilityLabel("lc.flek.multitask.closeAll".loc)
             .modifier(ChinControlEntrance(shown: isPresented, index: 1, from: 0))
 
             Button(action: goHome) {
@@ -6730,7 +6730,7 @@ struct AppSwitcherOverlay: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(BarControlButtonStyle())
-            .accessibilityLabel("Home")
+            .accessibilityLabel("lc.flek.multitask.home".loc)
             .modifier(ChinControlEntrance(shown: isPresented, index: 2, from: 0))
         }
         // Where the bar's column stands: centred on the status bar's, its foot as
@@ -7994,7 +7994,7 @@ private struct MultitaskHomeSplitTile: View {
             .contentShape(RoundedRectangle(cornerRadius: MultitaskHomeIcon.cornerRadius, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(left.appName) and \(right.appName)")
+        .accessibilityLabel("lc.flek.multitask.pairLabel %@ %@".localizeWithFormat(left.appName, right.appName))
     }
 }
 
@@ -12570,9 +12570,9 @@ struct SplitAppPicker: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     if !open.isEmpty {
-                        section("Open", open)
+                        section("lc.flek.splitPicker.open".loc, open)
                     }
-                    section(open.isEmpty ? nil : "Apps", others)
+                    section(open.isEmpty ? nil : "lc.flek.splitPicker.apps".loc, others)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 28)
@@ -12678,7 +12678,7 @@ final class SplitDividerView: UIView, UIContextMenuInteractionDelegate {
     var showsPaired = false {
         didSet {
             guard showsPaired != oldValue else { return }
-            accessibilityValue = showsPaired ? "Paired" : nil
+            accessibilityValue = showsPaired ? "lc.flek.splitDivider.paired".loc : nil
             let shown = showsPaired
             let apply = {
                 self.layoutHandle()
@@ -12739,8 +12739,8 @@ final class SplitDividerView: UIView, UIContextMenuInteractionDelegate {
         addSubview(menuAnchor)
         addInteraction(menuInteraction)
         isAccessibilityElement = true
-        accessibilityLabel = "Split View Divider"
-        accessibilityHint = "Shows options for the two apps."
+        accessibilityLabel = "lc.flek.splitDivider.label".loc
+        accessibilityHint = "lc.flek.splitDivider.hint".loc
         accessibilityTraits = .button
     }
 
@@ -13155,7 +13155,7 @@ final class SplitHandleView: UIView {
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(panned(_:))))
         isAccessibilityElement = true
-        accessibilityLabel = "Choose Another App"
+        accessibilityLabel = "lc.flek.splitPicker.chooseAnother".loc
         accessibilityTraits = .button
     }
 

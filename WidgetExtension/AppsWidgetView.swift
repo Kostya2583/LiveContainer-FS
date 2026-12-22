@@ -12,6 +12,7 @@ struct AppsWidgetView: View {
 
     var body: some View {
         content
+            .modifier(ChosenLanguage(language: entry.language))
             .containerBackground(for: .widget) {
                 // Clear over the home screen's own glass (SystemGlassBackground);
                 // the usual grey should iOS ever stop taking the glass request.
@@ -153,5 +154,21 @@ private struct Message: View {
         }
         .multilineTextAlignment(.center)
         .padding()
+    }
+}
+
+/// Looks the widget's words up in the language picked for FlekDeck in its own
+/// settings, which the widget never sees as its own. Left to the device's
+/// language when there is none.
+private struct ChosenLanguage: ViewModifier {
+    let language: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let language {
+            content.environment(\.locale, Locale(identifier: language))
+        } else {
+            content
+        }
     }
 }

@@ -826,8 +826,8 @@ struct FlekInstallerView: View {
     private var categoryBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                categoryPill("Updates", selected: viewModel.selectedCategoryID == nil) { viewModel.selectCategory(nil) }
-                categoryPill("Top", selected: viewModel.selectedCategoryID == "downloads") { viewModel.selectCategory("downloads") }
+                categoryPill("lc.flek.updates.title".loc, selected: viewModel.selectedCategoryID == nil) { viewModel.selectCategory(nil) }
+                categoryPill("lc.flek.category.top".loc, selected: viewModel.selectedCategoryID == "downloads") { viewModel.selectCategory("downloads") }
                 ForEach(viewModel.categories) { cat in
                     categoryPill(cat.name, selected: viewModel.selectedCategoryID == cat.id) { viewModel.selectCategory(cat.id) }
                 }
@@ -1046,7 +1046,7 @@ struct FlekInstallerView: View {
                     Image(systemName: FlekSymbol.appGrid)
                         .font(.system(size: 56, weight: .thin))
                         .foregroundStyle(Color(.systemGray3))
-                    Text("Nothing found")
+                    Text("lc.flek.installer.nothingFound".loc)
                         .font(.system(size: 20))
                         .foregroundStyle(Color(.label))
                     if let note = repoSearch.sourcesNote {

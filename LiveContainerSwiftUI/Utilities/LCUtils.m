@@ -7,6 +7,7 @@
 
 #import "LCUtils.h"
 #import "../../LiveContainer/LCSharedUtils.h"
+#import "../../LiveContainer/Localization.h"
 #import "LCAppInfo.h"
 #import "../../MultitaskSupport/DecoratedAppSceneViewController.h"
 #import "../../ZSign/zsigner.h"
@@ -47,7 +48,7 @@
 #pragma mark Multitasking
 + (void)launchMultitaskGuestApp:(NSString *)displayName completionHandler:(void (^)(NSNumber *pid, NSError *error))completionHandler {
     if(!LCSharedUtils.liveProcessBundleIdentifier) {
-        NSError *error = [NSError errorWithDomain:displayName code:2 userInfo:@{NSLocalizedDescriptionKey: @"LiveProcess extension not found. Please reinstall FlekDeck and select Keep Extensions"}];
+        NSError *error = [NSError errorWithDomain:displayName code:2 userInfo:@{NSLocalizedDescriptionKey: @"lc.flek.liveProcess.notFound".loc}];
         if (completionHandler) completionHandler(nil, error);
         return;
     }
@@ -291,7 +292,7 @@
 }
 
 + (NSError *)builtInJITUnavailableError {
-    return [NSError errorWithDomain:@"StikJIT" code:0 userInfo:@{NSLocalizedDescriptionKey: @"StikJITHeadless.framework could not be loaded."}];
+    return [NSError errorWithDomain:@"StikJIT" code:0 userInfo:@{NSLocalizedDescriptionKey: @"lc.flek.jit.error.frameworkMissing".loc}];
 }
 
 // Blocks until the device answers and its developer disk image is mounted,
@@ -415,7 +416,7 @@
                 NSLog(@"[LC] JIT-Less test signature check failed: %@", signatureError);
                 NSString *description = [NSString stringWithFormat:@"%@\n\n%@",
                                          NSLocalizedString(@"lc.signer.latestCertificateInvalidErr", nil),
-                                         signatureError ?: @"Unknown code signature failure."];
+                                         signatureError ?: @"lc.flek.signature.unknownFailure".loc];
                 completionHandler(NO, [NSError errorWithDomain:NSBundle.mainBundle.bundleIdentifier code:2 userInfo:@{NSLocalizedDescriptionKey: description}]);
             }
         }
@@ -586,7 +587,7 @@
 }
 
 + (NSString *)getVersionInfo {
-    return [NSString stringWithFormat:@"Version %@-%@",
+    return [NSString stringWithFormat:@"lc.flek.settings.versionInfo %@ %@".loc,
             NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"],
             NSBundle.mainBundle.infoDictionary[@"LCVersionInfo"]];
 }

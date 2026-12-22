@@ -629,11 +629,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         // app group's copy is the one every LiveContainer on the device uses, so
         // saying yes here also gives up sharing it, and that is worth saying
         // before the deletion rather than after.
-        .alert("Delete Shared App?", isPresented: $homeSharedUninstallAlert.show) {
-            Button("Continue", role: .destructive) { homeSharedUninstallAlert.close(result: true) }
+        .alert("lc.flek.deleteShared.title".loc, isPresented: $homeSharedUninstallAlert.show) {
+            Button("lc.common.continue".loc, role: .destructive) { homeSharedUninstallAlert.close(result: true) }
             Button("lc.common.cancel".loc, role: .cancel) { homeSharedUninstallAlert.close(result: false) }
         } message: {
-            Text("This app is shared with other FlekDeck instances. To delete it, it will first be converted to a private app, making it unavailable in all other instances.")
+            Text("lc.flek.deleteShared.message".loc)
         }
         .alert("lc.appBanner.deleteDataTitle".loc, isPresented: $homeUninstallFolderAlert.show) {
             Button(role: .destructive) { homeUninstallFolderAlert.close(result: true) } label: {
@@ -969,7 +969,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         let label = HStack(spacing: 6) {
             Image(systemName: "checkmark")
                 .font(.system(size: 14, weight: .semibold))
-            Text("Done")
+            Text("lc.common.done".loc)
                 .font(.system(size: 16, weight: .medium))
         }
         .foregroundStyle(Color.primary.opacity(0.75))
@@ -1446,7 +1446,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     .environmentObject(sceneDelegate)
             }
         case .installer:
-            dockManager.openInternalPage(kind: "installer", uuid: "internal-installer", name: "Installer") {
+            dockManager.openInternalPage(kind: "installer", uuid: "internal-installer", name: "lc.flek.installer.appName".loc) {
                 FlekInstallerView(preselectFlekstore: false, preselectRepoURL: preselectRepoURL) {
                     dockManager.closeApp(uuid: "internal-installer")
                 }
@@ -3312,7 +3312,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                                 Task { await openWebView(urlString: url.absoluteString) }
                             }
                         } else {
-                            errorInfo = "StosDebug is not found. Please install it first and switch it to shared app."
+                            errorInfo = "lc.flek.jitMsg.notFound %@".localizeWithFormat("StosDebug")
                             errorShow = true
                             return
                         }
@@ -3333,7 +3333,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                         }) {
                             Task { await openWebView(urlString: url.absoluteString) }
                         } else {
-                            errorInfo = "StikDebug is not found. Please install it first and switch it to shared app."
+                            errorInfo = "lc.flek.jitMsg.notFound %@".localizeWithFormat("StikDebug")
                             errorShow = true
                             return
                         }
@@ -3342,7 +3342,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                         // installed, and the window would wait for JIT unanswered.
                         UIApplication.shared.open(url) { opened in
                             if !opened {
-                                errorInfo = "StikDebug could not be opened. Is it installed? Need Help in Settings › JIT shows how to set it up."
+                                errorInfo = "lc.flek.jitMsg.stikDebugNotOpened".loc
                                 errorShow = true
                             }
                         }

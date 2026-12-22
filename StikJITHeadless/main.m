@@ -27,6 +27,21 @@ static void StikJITSayOver(void) {
     notify_post("com.flekdeck.jit.over");
 }
 
+/// One of FlekDeck's strings, read from the app this runs in: LiveProcess
+/// (FlekDeck.app/PlugIns/LiveProcess.appex) has none of its own, and this
+/// starts before LiveContainer's lookup is set up. English where it is missing.
+static NSString *StikJITLocalized(NSString *key, NSString *english) {
+    static NSBundle *appBundle = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSString *path = NSBundle.mainBundle.bundlePath;
+        appBundle = [path.pathExtension isEqualToString:@"appex"]
+            ? [NSBundle bundleWithPath:path.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent]
+            : NSBundle.mainBundle;
+    });
+    return appBundle ? [appBundle localizedStringForKey:key value:english table:nil] : english;
+}
+
 /// Whether StikJIT's error says that this iPhone turned the session down as it
 /// began: did not take FlekDeck's pairing, or dropped the connection, which it
 /// does to every host once it has none paired (FlekBuiltInJIT.isPairingRefused
@@ -47,7 +62,7 @@ static BOOL StikJITIsPairingRefused(NSString *error) {
 /// else (FlekBuiltInJIT.diskImageTrouble in the app reads the same).
 static NSString *StikJITDiskImageHint(NSString *error) {
     if ([error containsString:@"Failed to download Developer Disk Image"]) {
-        return @"The developer disk image couldn’t be downloaded from github.com. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then open the app again.";
+        return StikJITLocalized(@"lc.flek.jit.hint.diskImageDownload", @"The developer disk image couldn’t be downloaded from github.com. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then open the app again.");
     }
     // Not where Apple answered and declined, which the error explains.
     if ([error containsString:@"non-success value"]) {
@@ -56,7 +71,7 @@ static NSString *StikJITDiskImageHint(NSString *error) {
     for (NSString *mark in @[@"gs.apple.com", @"TSS", @"Tss", @"REQUEST_STRING", @"request string",
                              @"lookup address", @"nodename nor servname", @"HTTP request failed", @"redirect"]) {
         if ([error containsString:mark]) {
-            return @"Apple’s server (gs.apple.com) couldn’t be reached to sign the developer disk image. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then open the app again.";
+            return StikJITLocalized(@"lc.flek.jit.hint.diskImageSigning", @"Apple’s server (gs.apple.com) couldn’t be reached to sign the developer disk image. Join a Wi-Fi with internet, or turn off anything blocking it (such as an ad blocker), then open the app again.");
         }
     }
     return nil;
@@ -115,7 +130,7 @@ int StikJITHeadlessMain(void) {
     }
     NSString *diskImageHint = StikJITDiskImageHint(error);
     if ([error containsString:@"Timed out connecting to"]) {
-        error = [error stringByAppendingString:@"\n\nIs the VPN connected, and this device on Wi-Fi or in Airplane Mode? Turn the VPN on in Settings, under JIT, or connect LocalDevVPN."];
+        error = [error stringByAppendingFormat:@"\n\n%@", StikJITLocalized(@"lc.flek.jit.hint.vpn", @"Is the VPN connected, and this device on Wi-Fi or in Airplane Mode? Turn the VPN on in Settings, under JIT, or connect LocalDevVPN.")];
         // FIXME: auto open URL does not work
         // NSString *callbackScheme = appInfo[@"callbackScheme"];
         // LSApplicationWorkspace* workspace = [PrivClass(LSApplicationWorkspace) defaultWorkspace];
@@ -128,7 +143,7 @@ int StikJITHeadlessMain(void) {
     } else if (StikJITIsPairingRefused(error)) {
         // Any time in the start, so only "may": the check on the JIT page
         // tells which it is, and offers the new file where it is that.
-        error = [error stringByAppendingString:@"\n\nThis iPhone may no longer have FlekDeck paired. In FlekDeck, open Settings › JIT and tap Check."];
+        error = [error stringByAppendingFormat:@"\n\n%@", StikJITLocalized(@"lc.flek.jit.hint.notPaired", @"This iPhone may no longer have FlekDeck paired. In FlekDeck, open Settings › JIT and tap Check.")];
     }
     return StikJITExitWithError(error);
 }

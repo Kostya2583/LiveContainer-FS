@@ -20,7 +20,7 @@ enum UninstallRefused : LocalizedError {
     var errorDescription: String? {
         switch self {
         case .sharedBundle:
-            return "This app is stored in the shared folder, so every FlekDeck on this device uses the same copy — deleting it here would remove it for all of them.\n\nTo delete it, open the app's settings and tap \"Convert to Private App\" first."
+            return "lc.flek.uninstall.sharedBundle %@".localizeWithFormat("lc.appSettings.toPrivateApp".loc)
         }
     }
 }
@@ -584,7 +584,7 @@ class LCAppModel: ObservableObject, Hashable {
                             return
                         }
                         guard let pidNumber = pidNumber else {
-                            continuation.resume(throwing: "Failed to obtain PID from LiveProcess")
+                            continuation.resume(throwing: "lc.flek.launch.noPid".loc)
                             return
                         }
                         Task {

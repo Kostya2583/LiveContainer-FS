@@ -73,7 +73,7 @@ struct LCAppSettingsView: View {
                             Text("lc.appSettings.tweakFolder".loc)
                                 .foregroundColor(.primary)
                             Spacer()
-                            Text(model.uiTweakFolder == nil ? "None" : model.uiTweakFolder!)
+                            Text(model.uiTweakFolder == nil ? "lc.common.none".loc : model.uiTweakFolder!)
                                 .multilineTextAlignment(.trailing)
                         }
                     }
@@ -156,7 +156,7 @@ struct LCAppSettingsView: View {
                             // for compat with other scripts we still have to put the script contents back in
                             Text("universal.js").tag(String?.some("/Frameworks/StikJIT.framework/universal.js"))
                             Text("legacy.js").tag(String?.some("/Frameworks/StikJIT.framework/legacy.js"))
-                            Text("Custom").tag(isBuiltinScript ? "" : model.jitLaunchScriptJs)
+                            Text("lc.appSettings.jit26.custom".loc).tag(isBuiltinScript ? "" : model.jitLaunchScriptJs)
                         } label: {
                             Text("lc.appSettings.jit26.script".loc)
                         }
@@ -537,7 +537,7 @@ struct LCAppSettingsView: View {
                 model.jitLaunchScriptJs = try Data(contentsOf: url).base64EncodedString()
                 model.jitLaunchScriptName = url.lastPathComponent
             } catch {
-                errorInfo = "Failed to read file: \(error.localizedDescription)"
+                errorInfo = "lc.flek.appSettings.readFileFailed %@".localizeWithFormat(error.localizedDescription)
                 errorShow = true
             }
         } onDismiss: {
@@ -598,7 +598,7 @@ struct LCAppSettingsView: View {
         do {
             let url = try result.get()
             guard url.startAccessingSecurityScopedResource() else {
-                errorInfo = "unable to access directory, startAccessingSecurityScopedResource returns false"
+                errorInfo = "lc.flek.appSettings.folderAccessFailed".loc
                 errorShow = true
                 return
             }
@@ -617,7 +617,7 @@ struct LCAppSettingsView: View {
             }
             
             guard let bookmark = LCUtils.bookmark(for: url) else {
-                errorInfo = "Unable to generate a bookmark for the selected URL!"
+                errorInfo = "lc.flek.appSettings.bookmarkFailed".loc
                 errorShow = true
                 return
             }
@@ -822,7 +822,7 @@ extension LCAppSettingsView : LCContainerViewDelegate {
             }
 
         } catch {
-            errorInfo = "Cannot create Library/Preferences folder!".loc
+            errorInfo = "lc.flek.appSettings.preferencesFolderFailed".loc
             errorShow = true
         }
         return container.containerURL

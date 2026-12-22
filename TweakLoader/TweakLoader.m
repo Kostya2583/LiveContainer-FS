@@ -6,6 +6,7 @@
 #include <objc/runtime.h>
 #include <ptrauth.h>
 #import "../LiveContainer/utils.h"
+#import "../LiveContainer/Localization.h"
 
 // Set once FlekDeck's own Location Spoofer is loaded, so a copy of it among the
 // user's tweaks does not hook everything a second time.
@@ -26,7 +27,7 @@ static NSString *loadTweakAtURL(NSURL *url) {
         NSDictionary* infoDict = [NSDictionary dictionaryWithContentsOfURL:infoPlistURL];
         NSString* binary = infoDict[@"CFBundleExecutable"];
         if(!binary || ![binary isKindOfClass:NSString.class]) {
-            return [NSString stringWithFormat:@"Unable to load %@: Unable to read Info.Plist", tweak];
+            return [NSString stringWithFormat:@"lc.guestTweak.tweakNoInfoPlist %@".loc, tweak];
         }
         tweakPath = [[url URLByAppendingPathComponent:binary] path];
     }
@@ -69,12 +70,12 @@ static void loadTweaksRecursively(NSURL *folderURL, NSMutableArray *errors) {
 
 static void showDlerrAlert(NSString *error) {
     UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Failed to load tweaks" message:error preferredStyle:UIAlertControllerStyleAlert];
-    UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"lc.guestTweak.tweaksFailed".loc message:error preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"lc.common.ok".loc style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
         window.windowScene = nil;
     }];
     [alert addAction:okAction];
-    UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:@"Copy" style:UIAlertActionStyleCancel handler:^(UIAlertAction * action) {
+    UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:@"lc.common.copy".loc style:UIAlertActionStyleCancel handler:^(UIAlertAction * action) {
         UIPasteboard.generalPasteboard.string = error;
         window.windowScene = nil;
     }];
@@ -124,7 +125,7 @@ static NSString *loadLocationSpooferIfOn(void) {
     NSTimeInterval now = MAX(clock, [shared doubleForKey:@"FSAccessClockHighWaterMark"]);
     BOOL justConfirmed = fabs(clock - [shared doubleForKey:@"FlekPremiumConfirmedAt"]) < 60;
     if (!justConfirmed && [shared doubleForKey:@"FlekPremiumUntil"] <= now) {
-        return @"Location Spoofer needs Premium, so this app sees its real location. Open FlekDeck to renew Premium, or turn Location Spoofer off in the app's settings.";
+        return @"lc.guestTweak.locationSpooferPremium".loc;
     }
     NSString *error = loadTweakAtURL(url);
     locationSpooferLoaded = error == nil;
@@ -198,7 +199,7 @@ static NSString *loadGeodeIfOn(void) {
     }
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Geode/Geode.ios.dylib"];
     if (![NSFileManager.defaultManager fileExistsAtPath:path]) {
-        return @"Geode isn't downloaded yet. Start the game from FlekDeck to download it.";
+        return @"lc.guestTweak.geodeMissing".loc;
     }
     return loadTweakAtURL([NSURL fileURLWithPath:path]);
 }
