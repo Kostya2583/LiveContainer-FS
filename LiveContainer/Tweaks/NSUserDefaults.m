@@ -39,8 +39,16 @@ void NUDGuestHooksInit(void) {
     // A language picked for FlekDeck alone, in its settings or under it in the
     // Settings app, and the device's own: read while kCFPreferencesCurrentApplication
     // is still FlekDeck, and before the preferences are pointed at the guest app's
-    // container below.
-    NSArray* flekDeckLanguages = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesCurrentApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+    // container below. LiveProcess, which runs the apps opened in windows, has
+    // preferences of its own, so FlekDeck hands its language over in the app
+    // group (FlekLanguageView.swift).
+    NSArray* flekDeckLanguages = nil;
+    if(NSUserDefaults.isLiveProcess) {
+        NSString* sharedLanguage = [NSUserDefaults.lcSharedDefaults stringForKey:@"FlekAppLanguage"];
+        if(sharedLanguage.length > 0) flekDeckLanguages = @[sharedLanguage];
+    } else {
+        flekDeckLanguages = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesCurrentApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+    }
     NSArray* deviceLanguages = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
     if(![flekDeckLanguages isKindOfClass:NSArray.class]) flekDeckLanguages = nil;
     if(![deviceLanguages isKindOfClass:NSArray.class]) deviceLanguages = nil;
@@ -88,21 +96,25 @@ void NUDGuestHooksInit(void) {
 
 #if !TARGET_OS_SIMULATOR
     NSString* selectedLanguage = NSUserDefaults.guestAppInfo[@"LCSelectedLanguage"];
-    // The languages bundles are localized in, which this process started with
-    // as FlekDeck's: the one picked for the app in FlekDeck, where there is one.
-    // An app given none takes the device's, rather than one picked for
-    // FlekDeck alone.
+    // The languages bundles are localized in, which this process started with:
+    // the one picked for the app in its settings in FlekDeck, else FlekDeck's
+    // own, followed by the device's for an app that doesn't have it. An app
+    // given none while FlekDeck follows the device keeps the device's.
     NSArray* userLanguages = nil;
     if(selectedLanguage) {
-        [newStandardUserDefaults setObject:@[selectedLanguage] forKey:@"AppleLanguages"];
         userLanguages = @[selectedLanguage];
-    } else {
-        [newStandardUserDefaults removeObjectForKey:@"AppleLanguages"];
-        if(flekDeckLanguages.count > 0 && deviceLanguages.count > 0) {
-            userLanguages = deviceLanguages;
+    } else if(flekDeckLanguages.count > 0) {
+        NSMutableOrderedSet* languages = [NSMutableOrderedSet orderedSetWithArray:flekDeckLanguages];
+        if(deviceLanguages) {
+            [languages addObjectsFromArray:deviceLanguages];
         }
+        userLanguages = languages.array;
     }
-    if(userLanguages) {
+    if(!userLanguages) {
+        [newStandardUserDefaults removeObjectForKey:@"AppleLanguages"];
+    } else {
+        // What the app reads for itself, as NSLocale's preferred languages.
+        [newStandardUserDefaults setObject:userLanguages forKey:@"AppleLanguages"];
         CFMutableArrayRef* _CFBundleUserLanguages = getCachedSymbol(@"__CFBundleUserLanguages", coreFoundationHeader);
         if(!_CFBundleUserLanguages) {
             _CFBundleUserLanguages = litehook_find_dsc_symbol(coreFoundationPath, "__CFBundleUserLanguages");

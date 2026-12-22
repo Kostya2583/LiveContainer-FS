@@ -307,7 +307,8 @@ struct LCAppSettingsView: View {
                     if let supportedLanguage = model.supportedLanguages {
                         Form {
                             Picker(selection: $model.uiSelectedLanguage) {
-                                Text("lc.common.auto".loc).tag("")
+                                // No language of its own: the app follows FlekDeck's.
+                                Text("lc.appSettings.language.sameAsFlekDeck".loc).tag("")
                                 
                                 ForEach(supportedLanguage, id:\.self) { language in
                                     if language != "Base" {
@@ -338,7 +339,7 @@ struct LCAppSettingsView: View {
                         Text("lc.common.language".loc)
                         Spacer()
                         if model.uiSelectedLanguage == "" {
-                            Text("lc.common.auto".loc)
+                            Text("lc.appSettings.language.sameAsFlekDeck".loc)
                                 .foregroundStyle(.gray)
                         } else {
                             Text(Locale.current.localizedString(forIdentifier: model.uiSelectedLanguage) ?? model.uiSelectedLanguage)

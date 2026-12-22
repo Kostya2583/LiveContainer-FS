@@ -21566,6 +21566,216 @@
         }
       }
     },
+    "lc.appSettings.language.sameAsFlekDeck" : {
+      "comment" : "Alert button: closes FlekDeck, which then opens in the new language when tapped on the Home Screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مثل FlekDeck"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igual que al FlekDeck"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako FlekDeck"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samme som FlekDeck"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie in FlekDeck"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ίδια με το FlekDeck"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as FlekDeck"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igual que en FlekDeck"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sama kuin FlekDeckissä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comme dans FlekDeck"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כמו ב־FlekDeck"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekDeck के समान"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isto kao FlekDeck"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint a FlekDeckben"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sama seperti FlekDeck"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come in FlekDeck"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekDeckと同じ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekDeck과 동일"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sama seperti FlekDeck"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samme som FlekDeck"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zelfde als FlekDeck"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak w FlekDeck"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igual ao FlekDeck"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igual ao FlekDeck"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fel ca în FlekDeck"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как в FlekDeck"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rovnako ako FlekDeck"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samma som FlekDeck"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เหมือนกับ FlekDeck"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlekDeck ile aynı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як у FlekDeck"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giống FlekDeck"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与FlekDeck相同"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與FlekDeck相同"
+          }
+        }
+      }
+    },
     "lc.appSettings.launchWithJit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -133696,205 +133906,205 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تستخدم التطبيقات التي تفتحها في FlekDeck لغة الجهاز، أو اللغة المختارة في إعداداتها الخاصة."
+            "value" : "تستخدمها أيضًا التطبيقات التي تفتحها في FlekDeck، ما لم تُختر لغة أخرى في إعداداتها الخاصة."
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les apps que obris al FlekDeck fan servir l’idioma del dispositiu o el triat a la seva configuració."
+            "value" : "Les apps que obris al FlekDeck també el fan servir, tret que se n’hagi triat un altre a la seva configuració."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplikace otevřené přes FlekDeck používají jazyk zařízení, nebo jazyk vybraný v jejich vlastním nastavení."
+            "value" : "Aplikace otevřené přes FlekDeck ho používají také, pokud v jejich vlastním nastavení není vybrán jiný."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps, du åbner i FlekDeck, bruger enhedens sprog eller det, der er valgt i deres egne indstillinger."
+            "value" : "Apps, du åbner i FlekDeck, bruger det også, medmindre et andet er valgt i deres egne indstillinger."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In FlekDeck geöffnete Apps nutzen die Sprache des Geräts oder die in ihren eigenen Einstellungen gewählte."
+            "value" : "In FlekDeck geöffnete Apps nutzen sie ebenfalls, außer in ihren eigenen Einstellungen ist eine andere gewählt."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Οι εφαρμογές που ανοίγετε στο FlekDeck χρησιμοποιούν τη γλώσσα της συσκευής ή αυτή που επιλέχθηκε στις δικές τους ρυθμίσεις."
+            "value" : "Οι εφαρμογές που ανοίγετε στο FlekDeck τη χρησιμοποιούν επίσης, εκτός αν έχει επιλεγεί άλλη στις δικές τους ρυθμίσεις."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps you open in FlekDeck use the device's language, or the one picked in their own settings."
+            "value" : "Apps you open in FlekDeck use it too, unless another one is picked in their own settings."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las apps que abras en FlekDeck usan el idioma del dispositivo o el elegido en sus propios ajustes."
+            "value" : "Las apps que abras en FlekDeck también lo usan, salvo que se elija otro en sus propios ajustes."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlekDeckissä avatut apit käyttävät laitteen kieltä tai niiden omista asetuksista valittua kieltä."
+            "value" : "FlekDeckissä avatut apit käyttävät myös sitä, ellei niiden omista asetuksista ole valittu toista kieltä."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les apps ouvertes dans FlekDeck utilisent la langue de l’appareil, ou celle choisie dans leurs propres réglages."
+            "value" : "Les apps ouvertes dans FlekDeck l’utilisent aussi, sauf si une autre est choisie dans leurs propres réglages."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "יישומים שנפתחים ב־FlekDeck משתמשים בשפת המכשיר, או בשפה שנבחרה בהגדרות שלהם."
+            "value" : "גם יישומים שנפתחים ב־FlekDeck משתמשים בה, אלא אם נבחרה שפה אחרת בהגדרות שלהם."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlekDeck में खोली गई ऐप्स डिवाइस की भाषा का, या अपनी सेटिंग्ज़ में चुनी गई भाषा का इस्तेमाल करती हैं।"
+            "value" : "FlekDeck में खोली गई ऐप्स भी इसी का इस्तेमाल करती हैं, जब तक उनकी अपनी सेटिंग्ज़ में कोई दूसरी भाषा न चुनी गई हो।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplikacije otvorene putem aplikacije FlekDeck koriste jezik uređaja ili onaj odabran u njihovim postavkama."
+            "value" : "Aplikacije otvorene putem aplikacije FlekDeck također ga koriste, osim ako je u njihovim postavkama odabran drugi."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A FlekDeckben megnyitott appok az eszköz nyelvét használják, vagy a saját beállításaikban választottat."
+            "value" : "A FlekDeckben megnyitott appok is ezt használják, hacsak a saját beállításaikban nincs másik választva."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App yang dibuka di FlekDeck memakai bahasa perangkat, atau bahasa yang dipilih di pengaturannya sendiri."
+            "value" : "App yang dibuka di FlekDeck juga memakainya, kecuali bahasa lain dipilih di pengaturannya sendiri."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le app aperte in FlekDeck usano la lingua del dispositivo o quella scelta nelle loro impostazioni."
+            "value" : "Anche le app aperte in FlekDeck la usano, a meno che non ne sia scelta un’altra nelle loro impostazioni."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlekDeckで開くAppは、デバイスの言語か、各Appの設定で選んだ言語を使います。"
+            "value" : "各Appの設定で別の言語を選ばない限り、FlekDeckで開くAppもこの言語を使います。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlekDeck에서 여는 앱은 기기의 언어 또는 각 앱의 설정에서 선택한 언어를 사용합니다."
+            "value" : "각 앱의 설정에서 다른 언어를 선택하지 않으면 FlekDeck에서 여는 앱도 이 언어를 사용합니다."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App yang dibuka dalam FlekDeck menggunakan bahasa peranti, atau bahasa yang dipilih dalam tetapannya sendiri."
+            "value" : "App yang dibuka dalam FlekDeck juga menggunakannya, melainkan bahasa lain dipilih dalam tetapannya sendiri."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apper du åpner i FlekDeck, bruker enhetens språk eller det som er valgt i deres egne innstillinger."
+            "value" : "Apper du åpner i FlekDeck, bruker det også, med mindre et annet er valgt i deres egne innstillinger."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps die je in FlekDeck opent, gebruiken de taal van het apparaat of de taal die in hun eigen instellingen is gekozen."
+            "value" : "Apps die je in FlekDeck opent, gebruiken deze ook, tenzij in hun eigen instellingen een andere is gekozen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplikacje otwierane w FlekDeck używają języka urządzenia lub języka wybranego w ich własnych ustawieniach."
+            "value" : "Aplikacje otwierane w FlekDeck też go używają, chyba że w ich własnych ustawieniach wybrano inny."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os apps abertos no FlekDeck usam o idioma do dispositivo ou o escolhido nas configurações de cada app."
+            "value" : "Os apps abertos no FlekDeck também o usam, a menos que outro seja escolhido nas configurações de cada app."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As apps abertas no FlekDeck usam o idioma do dispositivo ou o escolhido nas definições de cada app."
+            "value" : "As apps abertas no FlekDeck também o usam, a menos que seja escolhido outro nas definições de cada app."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplicațiile deschise în FlekDeck folosesc limba dispozitivului sau pe cea aleasă în propriile configurări."
+            "value" : "Aplicațiile deschise în FlekDeck o folosesc și ele, dacă nu e aleasă alta în propriile configurări."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приложения, открытые в FlekDeck, используют язык устройства или язык, выбранный в их собственных настройках."
+            "value" : "Приложения, открытые в FlekDeck, тоже используют его, если в их собственных настройках не выбран другой."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplikácie otvorené cez FlekDeck používajú jazyk zariadenia alebo jazyk vybraný v ich vlastných nastaveniach."
+            "value" : "Aplikácie otvorené cez FlekDeck ho používajú tiež, ak v ich vlastných nastaveniach nie je vybraný iný."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appar som du öppnar i FlekDeck använder enhetens språk, eller det som valts i deras egna inställningar."
+            "value" : "Appar som du öppnar i FlekDeck använder det också, om inte ett annat har valts i deras egna inställningar."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แอปที่เปิดใน FlekDeck จะใช้ภาษาของอุปกรณ์ หรือภาษาที่เลือกไว้ในการตั้งค่าของแอปนั้น"
+            "value" : "แอปที่เปิดใน FlekDeck จะใช้ภาษานี้ด้วย เว้นแต่จะเลือกภาษาอื่นไว้ในการตั้งค่าของแอปนั้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlekDeck’te açılan uygulamalar aygıtın dilini veya kendi ayarlarında seçilen dili kullanır."
+            "value" : "Kendi ayarlarında başka bir dil seçilmedikçe FlekDeck’te açılan uygulamalar da bu dili kullanır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Програми, відкриті у FlekDeck, використовують мову пристрою або мову, вибрану в їхніх власних параметрах."
+            "value" : "Програми, відкриті у FlekDeck, теж використовують її, якщо в їхніх власних параметрах не вибрано іншу."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Các ứng dụng mở trong FlekDeck dùng ngôn ngữ của thiết bị, hoặc ngôn ngữ được chọn trong cài đặt riêng của chúng."
+            "value" : "Các ứng dụng mở trong FlekDeck cũng dùng ngôn ngữ này, trừ khi chọn ngôn ngữ khác trong cài đặt riêng của chúng."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在FlekDeck中打开的App使用设备的语言，或在其自身设置中选择的语言。"
+            "value" : "在FlekDeck中打开的App也会使用此语言，除非在其自身设置中选择了其他语言。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在FlekDeck中打開的App會使用裝置的語言，或在其自身設定中選擇的語言。"
+            "value" : "在FlekDeck中打開的App也會使用此語言，除非在其自身設定中選擇了其他語言。"
           }
         }
       }
