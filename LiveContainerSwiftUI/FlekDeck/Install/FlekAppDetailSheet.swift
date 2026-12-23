@@ -310,6 +310,8 @@ struct FlekAppDetailSheet: View {
     private static let headerSpacing: CGFloat = 16
     /// The gear and Install Copy, and the version menu where it is round.
     private static let roundButtonSize: CGFloat = 38
+    /// As small as the round controls go where the row is short of room.
+    private static let roundButtonMinSize: CGFloat = 34
     /// The version menu names the version chosen where Latest fits, shrunk
     /// no further than this, and is round where it doesn't: it keeps its form
     /// whichever is chosen.
@@ -563,9 +565,9 @@ struct FlekAppDetailSheet: View {
                     // button: 184 wide in all, which a 375 point screen has.
                     if !isFlekDeck {
                         HStack(spacing: layout.roundGap) {
-                            advancedButton
+                            advancedButton(size: layout.roundSize)
                             if showsInstallCopy {
-                                installCopyButton
+                                installCopyButton(size: layout.roundSize)
                             }
                         }
                     }
@@ -588,6 +590,9 @@ struct FlekAppDetailSheet: View {
         var gearGap: CGFloat = 16
         /// Between the gear and Install Copy.
         var roundGap: CGFloat = 12
+        /// The round controls' size: the version menu's, the gear's and
+        /// Install Copy's.
+        var roundSize = FlekAppDetailSheet.roundButtonSize
         /// The room the version menu has to name the version chosen, or nil
         /// where it is round.
         var versionPillRoom: CGFloat?
@@ -608,7 +613,7 @@ struct FlekAppDetailSheet: View {
         let rounds: CGFloat = showsInstallCopy ? 2 : 1
         func used(_ row: ActionRowLayout, version: CGFloat) -> CGFloat {
             row.installWidth + row.versionGap + version + row.gearGap
-                + Self.roundButtonSize * rounds + row.roundGap * (rounds - 1)
+                + row.roundSize * rounds + row.roundGap * (rounds - 1)
         }
         let pillNeeds = versionPillMinWidth
         for closedUp in [false, true] {
@@ -624,7 +629,7 @@ struct FlekAppDetailSheet: View {
                 return row
             }
         }
-        var excess = used(layout, version: Self.roundButtonSize) - columnWidth
+        var excess = used(layout, version: layout.roundSize) - columnWidth
         func take(_ value: inout CGFloat, downTo least: CGFloat) {
             let cut = min(max(excess, 0), value - least)
             guard cut > 0 else { return }
@@ -636,6 +641,15 @@ struct FlekAppDetailSheet: View {
             take(&layout.roundGap, downTo: 8)
         }
         take(&layout.versionGap, downTo: 6)
+        // Then the round controls, before the install button: theirs are
+        // glyphs, and its words run long in some languages ("AKTUALISIEREN",
+        // "ІНСТАЛЮВАТИ"), which a narrower capsule shrinks past reading.
+        let circles = rounds + 1
+        let shrink = min(max(excess, 0) / circles, layout.roundSize - Self.roundButtonMinSize)
+        if shrink > 0 {
+            layout.roundSize -= shrink
+            excess -= shrink * circles
+        }
         // "Install" is 54 points wide.
         take(&layout.installWidth, downTo: 60)
         return layout
@@ -754,7 +768,7 @@ struct FlekAppDetailSheet: View {
             if let room = layout.versionPillRoom {
                 versionPill(room: room)
             } else {
-                versionRoundButton
+                versionRoundButton(size: layout.roundSize)
             }
         }
         // What is installing, or about to, stays what was chosen.
@@ -815,11 +829,11 @@ struct FlekAppDetailSheet: View {
 
     /// Where Latest doesn't fit, as beside Install Copy: marked, as the gear
     /// is, once an older version is chosen, which the Version chip names.
-    private var versionRoundButton: some View {
+    private func versionRoundButton(size: CGFloat) -> some View {
         Image(systemName: "clock.arrow.circlepath")
             .font(.system(size: 18, weight: .medium))
             .foregroundStyle(Color.primary)
-            .frame(width: Self.roundButtonSize, height: Self.roundButtonSize)
+            .frame(width: size, height: size)
             .detailSurface(Circle(), interactive: true)
             .overlay(alignment: .topTrailing) {
                 if chosenVersion != nil {
@@ -1026,15 +1040,19 @@ struct FlekAppDetailSheet: View {
         }
     }
 
+    @ViewBuilder
     private func installButtonText(_ state: InstallButtonState) -> some View {
-        HStack(spacing: 3) {
-            if state == .done {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 10, weight: .bold))
-                    // Arrives with the green rather than after it.
-                    .transition(reduceMotion ? .opacity
-                                             : .scale.combined(with: .opacity))
-            }
+        if state == .done {
+            // The mark alone, as on a list row: "Installed" with a mark before
+            // it was the longest label the capsule had, and in many languages
+            // ("ZAINSTALOWANO", "ΕΓΚΑΤΑΣΤΑΘΗΚΕ") more than it could hold.
+            Image(systemName: "checkmark")
+                .font(.system(size: 15, weight: .bold))
+                // Arrives with the green rather than after it.
+                .transition(reduceMotion ? .opacity
+                                         : .scale.combined(with: .opacity))
+                .accessibilityLabel(installButtonTitle(state))
+        } else {
             Text(installButtonTitle(state))
                 // Uppercased through `textCase` rather than in the string,
                 // so each language is raised by its own rules.
@@ -1052,14 +1070,14 @@ struct FlekAppDetailSheet: View {
 
     /// Opens the pre-install customisations. Badged once anything is set, so a
     /// change made here isn't invisible from the page it applies to.
-    private var advancedButton: some View {
+    private func advancedButton(size: CGFloat) -> some View {
         Button {
             showAdvanced = true
         } label: {
             Image(systemName: "gear")
                 .font(.system(size: 21, weight: .medium))
                 .foregroundStyle(.primary)
-                .frame(width: 38, height: 38)
+                .frame(width: size, height: size)
                 .detailSurface(Circle(), interactive: true)
                 .overlay(alignment: .topTrailing) {
                     if hasCustomisation {
@@ -1085,14 +1103,14 @@ struct FlekAppDetailSheet: View {
     /// Install Copy, for an app installed already: the icon iOS uses for
     /// Duplicate. Off while this app is being installed or updated, which the
     /// main button shows and stops meanwhile.
-    private var installCopyButton: some View {
+    private func installCopyButton(size: CGFloat) -> some View {
         Button {
             installCopy()
         } label: {
             Image(systemName: "plus.square.on.square")
                 .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(.primary)
-                .frame(width: 38, height: 38)
+                .frame(width: size, height: size)
                 .detailSurface(Circle(), interactive: true)
                 .contentShape(Circle())
         }

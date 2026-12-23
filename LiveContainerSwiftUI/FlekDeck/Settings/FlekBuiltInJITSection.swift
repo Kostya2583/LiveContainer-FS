@@ -1183,6 +1183,9 @@ struct FlekPairingImportHelpView: View {
             .navigationTitle("lc.flek.jit.importHelp.title".loc)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    FlekBarTitle("lc.flek.jit.importHelp.title".loc)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("lc.common.cancel".loc) {
                         dismiss()

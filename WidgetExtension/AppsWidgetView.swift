@@ -145,15 +145,26 @@ private struct Message: View {
     let caption: LocalizedStringKey
 
     var body: some View {
+        // A small widget is a 148–170 point square. Where the words run longer
+        // than English ("Αγγίξτε παρατεταμένα και επιλέξτε…"), the instruction's
+        // end fell off it; a size smaller, with less margin, holds them.
+        ViewThatFits(in: .vertical) {
+            words(title: .headline, caption: .caption, padding: 16)
+            words(title: .subheadline.weight(.semibold), caption: .caption2, padding: 12)
+                .minimumScaleFactor(0.85)
+        }
+    }
+
+    private func words(title titleFont: Font, caption captionFont: Font, padding: CGFloat) -> some View {
         VStack(spacing: 4) {
             Text(title)
-                .font(.headline)
+                .font(titleFont)
             Text(caption)
-                .font(.caption)
+                .font(captionFont)
                 .foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
-        .padding()
+        .padding(padding)
     }
 }
 

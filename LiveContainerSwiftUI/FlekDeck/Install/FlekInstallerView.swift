@@ -2044,7 +2044,7 @@ struct FlekInstallerRow: View {
     /// Update and Open are words in a capsule, which needs more room than the
     /// glyphs. Kept for the row's whole life, so the text beside it holds still
     /// while the control changes.
-    private var trailingWidth: CGFloat { installed == nil || installed?.isCurrentFlekDeck == true ? 32 : 64 }
+    private var trailingWidth: CGFloat { installed == nil || installed?.isCurrentFlekDeck == true ? 32 : FlekWordPill.width }
 
     private var controlTransition: AnyTransition {
         .opacity.combined(with: .scale(scale: 0.7))
@@ -2143,12 +2143,12 @@ struct FlekInstallerRow: View {
                 } label: {
                     Text((isUpdate ? "lc.flek.updates.update" : "lc.flek.updates.open").loc)
                         .textCase(.uppercase)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(FlekWordPill.font)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(FlekWordPill.minimumScale)
                         .foregroundStyle(isUpdate ? Color.white : accent)
-                        .padding(.horizontal, 8)
-                        .frame(width: 64, height: 28)
+                        .padding(.horizontal, FlekWordPill.padding)
+                        .frame(width: FlekWordPill.width, height: FlekWordPill.height)
                         .background(Capsule().fill(isUpdate ? accent : Color(.tertiarySystemFill)))
                         .contentShape(Capsule())
                 }
@@ -2310,4 +2310,33 @@ struct FlekRemoteIcon: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
     }
+}
+
+/// The Update / Open capsule beside an app in a list, as the App Store draws it.
+///
+/// English fits 64pt. Other languages' words run longer — "METTRE À JOUR",
+/// "AKTUALISIEREN", "MEGNYITÁS" — and a 64pt capsule shrank them past reading or
+/// cut them off. The capsule takes the width of the longer of its two words in
+/// the current language instead, the same in every row so the rows line up, up
+/// to 96pt; past that the word shrinks a little.
+enum FlekWordPill {
+    static let height: CGFloat = 28
+    static let padding: CGFloat = 6
+    static let minimumScale: CGFloat = 0.75
+    static let font = Font.system(size: 13, weight: .semibold)
+
+    static var width: CGFloat {
+        let words = ["lc.flek.updates.update".loc, "lc.flek.updates.open".loc]
+        if let cached, cached.words == words { return cached.width }
+        let font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+        let widest = words
+            .map { ceil(($0.localizedUppercase as NSString).size(withAttributes: [.font: font]).width) }
+            .max() ?? 0
+        let width = min(96, max(64, widest + padding * 2))
+        cached = (words, width)
+        return width
+    }
+
+    /// Measured once per language: every row asks on every redraw.
+    private static var cached: (words: [String], width: CGFloat)?
 }

@@ -47119,7 +47119,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πηγές εφαρμογών"
+            "value" : "Πηγές"
           }
         },
         "en" : {
@@ -47143,7 +47143,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sources d'applications"
+            "value" : "Sources"
           }
         },
         "he" : {
@@ -47221,7 +47221,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fontes de Aplicativos"
+            "value" : "Fontes"
           }
         },
         "pt-PT" : {
@@ -47239,7 +47239,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Источники приложений"
+            "value" : "Источники"
           }
         },
         "sk" : {
@@ -47263,13 +47263,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uygulama Kaynakları"
+            "value" : "Kaynaklar"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Джерела програм"
+            "value" : "Джерела"
           }
         },
         "vi" : {
@@ -50147,7 +50147,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este aplicativo precisa do suporte a 32 bits. Baixe-o em Configurações → Comportamento de Inicialização."
+            "value" : "Este aplicativo precisa do suporte a 32 bits. Baixe-o em Ajustes → Comportamento de Inicialização."
           }
         },
         "pt-PT" : {
@@ -72771,7 +72771,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разработчик: %@"
+            "value" : "Автор: %@"
           }
         },
         "sk" : {
@@ -75581,7 +75581,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Παράλληλη εκτέλεση ούτως ή άλλως"
+            "value" : "Παράλληλα ούτως ή άλλως"
           }
         },
         "en" : {
@@ -75593,7 +75593,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejecutar en paralelo igualmente"
+            "value" : "En paralelo igualmente"
           }
         },
         "fi" : {
@@ -75605,7 +75605,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lancer en parallèle quand même"
+            "value" : "En parallèle quand même"
           }
         },
         "he" : {
@@ -75683,13 +75683,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Executar em Paralelo Mesmo Assim"
+            "value" : "Paralelo Mesmo Assim"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Executar em paralelo na mesma"
+            "value" : "Em paralelo na mesma"
           }
         },
         "ro" : {
@@ -75701,7 +75701,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Всё равно запустить параллельно"
+            "value" : "Всё равно параллельно"
           }
         },
         "sk" : {
@@ -75731,7 +75731,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Усе одно запустити паралельно"
+            "value" : "Усе одно паралельно"
           }
         },
         "vi" : {
@@ -85197,7 +85197,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Εγκαταστάτης"
+            "value" : "Εγκατάσταση"
           }
         },
         "en" : {
@@ -93041,7 +93041,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este iPhone pode não ter mais o FlekDeck emparelhado. No FlekDeck, abra Configurações › JIT e toque em Verificar."
+            "value" : "Este iPhone pode não ter mais o FlekDeck emparelhado. No FlekDeck, abra Ajustes › JIT e toque em Verificar."
           }
         },
         "pt-PT" : {
@@ -93251,7 +93251,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A VPN está conectada, e este dispositivo está no Wi-Fi ou no Modo Avião? Ative a VPN em Configurações › JIT ou conecte o LocalDevVPN."
+            "value" : "A VPN está conectada, e este dispositivo está no Wi-Fi ou no Modo Avião? Ative a VPN em Ajustes › JIT ou conecte o LocalDevVPN."
           }
         },
         "pt-PT" : {
@@ -101402,7 +101402,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este aplicativo está configurado para abrir com JIT, mas este iPhone não tem mais o FlekDeck emparelhado. Substitua o arquivo de emparelhamento em Configurações › JIT."
+            "value" : "Este aplicativo está configurado para abrir com JIT, mas este iPhone não tem mais o FlekDeck emparelhado. Substitua o arquivo de emparelhamento em Ajustes › JIT."
           }
         },
         "pt-PT" : {
@@ -101611,7 +101611,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este aplicativo está configurado para abrir com JIT, mas o JIT não está configurado. Configure-o em Configurações › JIT."
+            "value" : "Este aplicativo está configurado para abrir com JIT, mas o JIT não está configurado. Configure-o em Ajustes › JIT."
           }
         },
         "pt-PT" : {
@@ -102029,7 +102029,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este aplicativo está configurado para abrir com JIT, mas a VPN não está conectada. Ative-a em Configurações › JIT ou conecte o LocalDevVPN."
+            "value" : "Este aplicativo está configurado para abrir com JIT, mas a VPN não está conectada. Ative-a em Ajustes › JIT ou conecte o LocalDevVPN."
           }
         },
         "pt-PT" : {
@@ -111438,7 +111438,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este aplicativo abre com o FlekJIT, que só funciona enquanto o Premium estiver ativo. Obtenha o Premium ou mude para o StikDebug, que é gratuito, em Configurações › JIT."
+            "value" : "Este aplicativo abre com o FlekJIT, que só funciona enquanto o Premium estiver ativo. Obtenha o Premium ou mude para o StikDebug, que é gratuito, em Ajustes › JIT."
           }
         },
         "pt-PT" : {
@@ -118544,7 +118544,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na tela de início do FlekDeck, toque e mantenha pressionado o ícone do aplicativo e toque em **Configurações**."
+            "value" : "Na tela de início do FlekDeck, toque e mantenha pressionado o ícone do aplicativo e toque em **Ajustes**."
           }
         },
         "pt-PT" : {
@@ -118753,7 +118753,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir as Configurações do Aplicativo"
+            "value" : "Abrir os Ajustes do Aplicativo"
           }
         },
         "pt-PT" : {
@@ -120843,7 +120843,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No FlekDeck, abra **Configurações** › **JIT** e defina **Habilitador JIT** como **StikDebug**."
+            "value" : "No FlekDeck, abra **Ajustes** › **JIT** e defina **Habilitador JIT** como **StikDebug**."
           }
         },
         "pt-PT" : {
@@ -133198,7 +133198,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível abrir o StikDebug. Ele está instalado? “Precisa de Ajuda?”, em Configurações › JIT, mostra como configurá-lo."
+            "value" : "Não foi possível abrir o StikDebug. Ele está instalado? “Precisa de Ajuda?”, em Ajustes › JIT, mostra como configurá-lo."
           }
         },
         "pt-PT" : {
@@ -136138,7 +136138,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O FlekJIT precisa do Premium. Abra o FlekDeck para renovar o Premium ou escolha o StikDebug, que é gratuito, em Configurações › JIT."
+            "value" : "O FlekJIT precisa do Premium. Abra o FlekDeck para renovar o Premium ou escolha o StikDebug, que é gratuito, em Ajustes › JIT."
           }
         },
         "pt-PT" : {
@@ -136768,7 +136768,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O modo JIT-Less é obrigatório desde o iOS 26. Configure-o nas configurações. \nAcesse Configurações do FlekDeck -> Geral -> Importar Certificado"
+            "value" : "O modo JIT-Less é obrigatório desde o iOS 26. Configure-o nos ajustes. \nAcesse Ajustes do FlekDeck -> Geral -> Importar Certificado"
           }
         },
         "pt-PT" : {
@@ -140462,7 +140462,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Applications avec Simulateur de position"
+            "value" : "Apps avec Simulateur de position"
           }
         },
         "he" : {
@@ -140540,7 +140540,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplicativos com Simulador de Localização"
+            "value" : "Apps com Simulador de Localização"
           }
         },
         "pt-PT" : {
@@ -177774,7 +177774,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você pode reativá-lo em Configurações › Personalização."
+            "value" : "Você pode reativá-lo em Ajustes › Personalização."
           }
         },
         "pt-PT" : {
@@ -184257,7 +184257,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O UDID do seu dispositivo agora está no FlekDeck:\n\n%@\n\nVocê também o encontra no topo das Configurações."
+            "value" : "O UDID do seu dispositivo agora está no FlekDeck:\n\n%@\n\nVocê também o encontra no topo dos Ajustes."
           }
         },
         "pt-PT" : {
@@ -194921,7 +194921,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O FlekDeck usará este idioma. Você pode alterá-lo quando quiser em Configurações."
+            "value" : "O FlekDeck usará este idioma. Você pode alterá-lo quando quiser em Ajustes."
           }
         },
         "pt-PT" : {
@@ -236410,7 +236410,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurações"
+            "value" : "Ajustes"
           }
         },
         "pt-PT" : {

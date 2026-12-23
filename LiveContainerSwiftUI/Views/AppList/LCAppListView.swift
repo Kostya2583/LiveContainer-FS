@@ -2380,19 +2380,34 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     proxy.scrollTo(0)
                 }
             }
+            // Under the log, not in the bar: beside Cancel and the title it left
+            // the title no room in most languages ("Käynnistä ilman JIT:iä").
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    jitAlert.close(result: true)
+                } label: {
+                    Text("lc.appBanner.jitLaunchNow".loc)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .frame(maxWidth: 480)
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 10)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+            }
             .navigationTitle("lc.appBanner.waitForJitTitle".loc)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("lc.common.cancel".loc, role: .cancel) {
                         jitAlert.close(result: false)
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        jitAlert.close(result: true)
-                    } label: {
-                        Text("lc.appBanner.jitLaunchNow".loc)
                     }
                 }
             }

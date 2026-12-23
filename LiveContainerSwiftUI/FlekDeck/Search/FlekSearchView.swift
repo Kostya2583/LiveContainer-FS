@@ -884,7 +884,7 @@ private struct FlekStoreSearchResultRow: View {
 
     var body: some View {
         Button(action: onOpen) {
-            FlekStoreSearchRow(app: app, trailingWidth: installed == nil || isCurrentFlekDeck ? 44 : 70)
+            FlekStoreSearchRow(app: app, trailingWidth: installed == nil || isCurrentFlekDeck ? 44 : FlekWordPill.width + 6)
         }
         // The row leads somewhere, so it answers a press — otherwise the only
         // part of it that visibly reacts is the download button beside it.
@@ -901,12 +901,12 @@ private struct FlekStoreSearchResultRow: View {
                     // A word rather than a glyph, as the App Store has it.
                     Text((installed.isUpdate ? "lc.flek.updates.update" : "lc.flek.updates.open").loc)
                         .textCase(.uppercase)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(FlekWordPill.font)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(FlekWordPill.minimumScale)
                         .foregroundStyle(installed.isUpdate ? Color.black : Color.white)
-                        .padding(.horizontal, 8)
-                        .frame(width: 64, height: 28)
+                        .padding(.horizontal, FlekWordPill.padding)
+                        .frame(width: FlekWordPill.width, height: FlekWordPill.height)
                         .background(Capsule().fill(installed.isUpdate ? Color.white : Color.white.opacity(0.2)))
                         .frame(height: 44)
                         .contentShape(Rectangle())

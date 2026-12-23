@@ -54,6 +54,8 @@ struct FlekUpdatesSection: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // The title keeps its line; Update All gives way beside it.
+                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityValue((isCollapsed ? "lc.flek.updates.collapsed" : "lc.flek.updates.expanded").loc)
                 Spacer(minLength: 8)
@@ -62,6 +64,8 @@ struct FlekUpdatesSection: View {
                         Text("lc.flek.updates.updateAll".loc)
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(accent)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .buttonStyle(.plain)
                     .transition(.opacity)
@@ -185,7 +189,7 @@ private struct FlekUpdateRow: View {
 
             Spacer(minLength: 8)
             // Room for the button, which is overlaid on top.
-            Color.clear.frame(width: 64, height: 32)
+            Color.clear.frame(width: FlekWordPill.width, height: 32)
         }
         .padding(.leading, 8).padding(.trailing, 14).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -209,12 +213,12 @@ private struct FlekUpdateRow: View {
                 Button(action: onUpdate) {
                     Text("lc.flek.updates.update".loc)
                         .textCase(.uppercase)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(FlekWordPill.font)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(FlekWordPill.minimumScale)
                         .foregroundStyle(Color.white)
-                        .padding(.horizontal, 8)
-                        .frame(width: 64, height: 28)
+                        .padding(.horizontal, FlekWordPill.padding)
+                        .frame(width: FlekWordPill.width, height: FlekWordPill.height)
                         .background(Capsule().fill(accent))
                         .contentShape(Capsule())
                 }
@@ -222,7 +226,7 @@ private struct FlekUpdateRow: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.7)))
             }
         }
-        .frame(width: 64, height: 32, alignment: .trailing)
+        .frame(width: FlekWordPill.width, height: 32, alignment: .trailing)
         .animation(.spring(response: 0.34, dampingFraction: 0.72), value: installState == nil)
     }
 }

@@ -966,8 +966,10 @@ class AppInfoProvider {
         static let barHeightWithLedgePad: CGFloat = 58.0
         static let barIconSize: CGFloat = 40.0
         static let barButtonSize: CGFloat = 40.0
-        /// The switcher's Close all capsule, and the width the bar's app menu
-        /// starts from — so the two read as the same control in both states.
+        /// The width the bar's app menu starts from, and the switcher's Close all
+        /// capsule in English — so the two read as the same control in both
+        /// states. A language with longer words widens Close all to fit them
+        /// (`barCloseAllWidth`).
         static let barMenuBaseWidth: CGFloat = 112.0
         /// As wide as the app menu may grow to fit a long name before the name
         /// itself has to give way. Past this the row starts to crowd the side
@@ -981,6 +983,9 @@ class AppInfoProvider {
         static let barMenuSpacing: CGFloat = 4.0
         static let barMenuIconSize: CGFloat = 24.0
         static let barMenuChevronWidth: CGFloat = 12.0
+        /// Gap between Close all's cross and its words, shared by the label and
+        /// the width measured for it.
+        static let closeAllSpacing: CGFloat = 5.0
         /// Clearance kept either side of the row so it never runs to the bezel.
         static let barRowMargin: CGFloat = 16.0
         /// The row is drawn at `barButtonSize` and scaled up by this on screen.
@@ -1104,10 +1109,23 @@ class AppInfoProvider {
             / Constants.barContentScale - sides
     }
 
-    /// The switcher's Close all capsule: one fixed size, whatever is on screen.
+    /// The switcher's Close all capsule: the app menu's starting width, or as
+    /// wide as its words need where they run longer ("Zamknij wszystkie",
+    /// "Összes bezárása"), as far as the row has room. Measured like the app
+    /// name, so the label inside never has to cut "all" off.
     public var barCloseAllWidth: CGFloat {
-        min(Constants.barMenuBaseWidth, barMenuBudget)
+        let content = Constants.barMenuHPadding * 2
+            + Self.closeAllGlyphWidth
+            + Constants.closeAllSpacing
+            + barMenuTextWidth("lc.flek.multitask.closeAll".loc)
+        return min(max(content, Constants.barMenuBaseWidth), barMenuBudget)
     }
+
+    /// Close all's cross, at the size `CloseAllLabel` draws it.
+    private static let closeAllGlyphWidth: CGFloat = ceil(
+        UIImage(systemName: "xmark",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold))?
+            .size.width ?? 14)
 
     /// The bar's app menu capsule, sized to the app it is naming.
     ///
@@ -5856,14 +5874,18 @@ private struct CloseAllLabel: View {
     let bounce: Int
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: MultitaskDockManager.Constants.closeAllSpacing) {
             Image(systemName: "xmark")
                 .font(.system(size: 14, weight: .semibold))
                 .modifier(SymbolBounce(value: bounce))
             Text("lc.flek.multitask.closeAll".loc)
                 .font(.system(size: 14, weight: .medium))
                 .lineLimit(1)
+                // Only where the row is too narrow for the capsule to reach its
+                // words' width (Display Zoom, Slide Over).
+                .minimumScaleFactor(0.8)
         }
+        .padding(.horizontal, MultitaskDockManager.Constants.barMenuHPadding)
         .foregroundColor(.barGlyph)
     }
 }

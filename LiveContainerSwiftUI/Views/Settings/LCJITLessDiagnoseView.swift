@@ -335,8 +335,7 @@ struct LCJITLessDiagnoseView : View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("lc.settings.jitlessDiagnose".loc)
-                        .font(.headline)
+                    FlekBarTitle("lc.settings.jitlessDiagnose".loc)
                         .onTapGesture {
                             debugTapCount += 1
                             if debugTapCount >= 10 {
