@@ -646,8 +646,19 @@ static UIInterfaceOrientation LCWindowOrientation(UIView *view, UIMutableApplica
     if(UIDeviceOrientationIsValidInterfaceOrientation(baseSettings.deviceOrientation)) {
         newSettings.deviceOrientation = baseSettings.deviceOrientation;
     }
-    newSettings.foreground = YES;
-    
+    // From iOS 18 whether the guest is in front is iOS's to say: it passes on what
+    // FlekDeck's own scene is told, going home included. Not said here as well,
+    // because FlekDeck's scene changes once more just after the user has gone home,
+    // as the switcher lets go of its live picture. A YES written then brought the
+    // guest back to the front with nothing to take it away again, and its music and
+    // sounds went on over the home screen.
+    //
+    // A guest held in front for a floating video is the exception. iOS sends it to
+    // the background along with FlekDeck, and this is what brings it back.
+    if(!vc.usesHostingControllerAPI || vc.isHeldInFront) {
+        newSettings.foreground = YES;
+    }
+
     // HARD LOCK: same rule on the host-diff path — hold the shape while flat.
     BOOL frozen = LCRotationIsLocked() && _lockedGuestOrientation != UIInterfaceOrientationUnknown;
     // And while the window flies into its icon; see -applyMaximizedGeometryToSettings:.

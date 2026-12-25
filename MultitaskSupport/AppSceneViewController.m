@@ -1305,7 +1305,16 @@ static UIDeviceOrientation LCDeviceOrientationForInterface(UIInterfaceOrientatio
     // The guest has its video layer out of its own tree for as long as the window
     // is floating, so it has to be told the moment that is over — including when
     // PiP was ended by the PiP window's own buttons, which the app never sees.
+    //
+    // Told as well whether FlekDeck is in the background, because the guest is
+    // about to be sent there too (-setBackgroundNotificationEnabled:). From in
+    // there that looks like the user leaving, which is when it floats its video.
     NSString *name = [NSString stringWithFormat:@"com.kdt.livecontainer.pip.%@.ended", self.dataUUID];
+    int token = 0;
+    if(notify_register_check(name.UTF8String, &token) == NOTIFY_STATUS_OK) {
+        notify_set_state(token, self.isHostAway ? 1 : 0);
+        notify_cancel(token);
+    }
     notify_post(name.UTF8String);
 }
 
@@ -1375,13 +1384,26 @@ static UIDeviceOrientation LCDeviceOrientationForInterface(UIInterfaceOrientatio
     return _audio;
 }
 
+/// Whether FlekDeck is in the background and not on its way out of it.
+- (BOOL)isHostAway {
+    return !self.isHostReturning &&
+           self.view.window.windowScene.activationState == UISceneActivationStateBackground;
+}
+
 - (void)setBackgroundNotificationEnabled:(bool)enabled {
+    _isHeldInFront = !enabled;
     if(self.usesHostingControllerAPI) {
         /// Issue with new API: FBSSceneObserver takes priority over to send UIApplicationWillResignActiveNotification regressed #942,
         /// so here we make it foreground (UIApplicationDidBecomeActiveNotification) again.
+        ///
+        /// Except for a guest let go while FlekDeck is in the background, which is
+        /// what closing a floating video from the home screen does. iOS passes on
+        /// only a change of FlekDeck's state, and that change is long past, so a
+        /// guest left in front here would play on with nothing of it on screen.
+        BOOL inFront = !enabled || !self.isHostAway;
         [self.presenter.scene updateSettingsWithBlock:^(UIMutableApplicationSceneSettings *settings) {
-            settings.foreground = YES;
-            settings.deactivationReasons = 0;
+            settings.foreground = inFront;
+            if(inFront) settings.deactivationReasons = 0;
         }];
         return;
     }
