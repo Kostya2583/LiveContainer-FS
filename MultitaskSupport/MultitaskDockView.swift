@@ -4363,6 +4363,11 @@ class AppInfoProvider {
         return apps.first(where: { $0.appUUID == uuid })?.isInternalPage == true
     }
 
+    /// An app in front, rather than a built-in page or the home screen.
+    var isAppInFront: Bool {
+        !isHomeState && frontmostAppUUID != nil && !frontmostIsBuiltInPage
+    }
+
     /// The springboard drawn without the app windows over it, `scale` pixels to
     /// the point.
     func renderSpringboard(scale: CGFloat) -> UIImage? {

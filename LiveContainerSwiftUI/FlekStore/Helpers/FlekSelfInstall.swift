@@ -6,9 +6,15 @@
 //  otherwise lead to FlekSt0re (FlekSelfUpdate). FlekSt0re's signing server
 //  signs the new version for this iPhone on its stream (FlekSignClient), and
 //  iOS installs that over this copy through an itms-services link, which
-//  keeps the apps in it. iOS asks first, then waits for FlekDeck to be out of
-//  the way before putting the new one in its place: so once its prompt is
-//  answered, FlekDeck goes to the Home Screen by itself.
+//  keeps the apps in it.
+//
+//  iOS asks first, then waits for FlekDeck to be out of the way before putting
+//  the new one in its place, and for the apps in its windows as well: they run
+//  as extensions of FlekDeck, and iOS won't replace an app while one of its
+//  extensions is awake, as one playing sound is, or one with a debugger
+//  attached for JIT. It tries again for a quarter of an hour, and shows nothing
+//  on the Home Screen until then. So once its prompt is answered, FlekDeck goes
+//  to the Home Screen by itself, and there closes those apps and then itself.
 //
 //  Update always tries it: only copies FlekSt0re signed are told of updates,
 //  or any with the developer preview on. The file is the one FlekSt0re's
@@ -70,6 +76,12 @@ final class FlekSelfInstall: ObservableObject {
     private static let stallDelay: UInt64 = 30_000_000_000
     /// Lets iOS's prompt finish going before FlekDeck goes home.
     private static let homeDelay: UInt64 = 500_000_000
+    /// How long FlekDeck stays open there, for someone who tapped Cancel and
+    /// comes straight back to find everything as it was.
+    private static let returnDelay: UInt64 = 3_000_000_000
+    /// How long an install counts as new. One cancelled in iOS's prompt looks
+    /// the same from here, and must not close anything later on.
+    private static let newInstallTime: TimeInterval = 120
 
     /// How far an install is with iOS, as FlekDeck can tell. iOS's prompt
     /// takes the screen from FlekDeck and gives it back once answered, Install
@@ -80,7 +92,7 @@ final class FlekSelfInstall: ObservableObject {
         case opened
         /// iOS's prompt has the screen.
         case asking
-        /// FlekDeck has gone to the background, where iOS can replace it.
+        /// FlekDeck has gone to the background, to close there.
         case away
     }
 
@@ -88,6 +100,13 @@ final class FlekSelfInstall: ObservableObject {
     /// Counts installs handed over, so a stall timer outlived by a newer
     /// one does nothing.
     private var handoffCount = 0
+    private var handoffDate = Date.distantPast
+    /// Whether what iOS installs takes this copy's place. Developer Mode can
+    /// have another app signed, which goes beside it and needs nothing closed.
+    private var replacesThisCopy = true
+    /// Closing this copy, for as long as coming back calls it off.
+    private var closing: Task<Void, Never>?
+    private var backgroundTime = UIBackgroundTaskIdentifier.invalid
     private var watches = Set<AnyCancellable>()
 
     private init() {
@@ -101,7 +120,9 @@ final class FlekSelfInstall: ObservableObject {
             .store(in: &watches)
         center.publisher(for: UIApplication.didEnterBackgroundNotification)
             .sink { [weak self] _ in
-                Task { @MainActor in
+                // At once: the time to close in has to be asked for before
+                // iOS stops FlekDeck where it stands.
+                MainActor.assumeIsolated {
                     self?.wentAway()
                 }
             }
@@ -208,13 +229,15 @@ final class FlekSelfInstall: ObservableObject {
         guard let manifest else {
             return fail(.connection)
         }
+        replacesThisCopy = true
         install(from: manifest)
     }
 
     /// Developer Mode's test, past signing: hands the signed file to iOS.
     /// Whether it would replace this copy is the caller's to ask first.
     func installSigned() {
-        guard case .signed(_, let manifest?) = phase else { return }
+        guard case .signed(let result, let manifest?) = phase else { return }
+        replacesThisCopy = result.bundleID == nil || result.bundleID == Bundle.main.bundleIdentifier
         install(from: manifest)
     }
 
@@ -250,6 +273,7 @@ final class FlekSelfInstall: ObservableObject {
         isInstallStalled = false
         handoff = .opened
         handoffCount += 1
+        handoffDate = Date()
         let count = handoffCount
         UIApplication.shared.open(link)
         Task { [weak self] in
@@ -272,9 +296,14 @@ final class FlekSelfInstall: ObservableObject {
     }
 
     private func wentAway() {
-        if phase == .installing, handoff != nil {
-            handoff = .away
-        }
+        guard phase == .installing, handoff != nil else { return }
+        handoff = .away
+        // Gone by itself, FlekDeck is closing already. It closes as well where
+        // the user left, told on screen that this is what installs the update,
+        // but not from an app they have gone on to.
+        guard closing == nil, -handoffDate.timeIntervalSinceNow < Self.newInstallTime else { return }
+        if #available(iOS 16.0, *), MultitaskDockManager.shared.isAppInFront { return }
+        makeWay()
     }
 
     private func becameActive() {
@@ -285,16 +314,78 @@ final class FlekSelfInstall: ObservableObject {
         case .asking:
             // The prompt is answered, and nothing says which way. Home either
             // way: an install goes ahead there, and a cancelled one is told on
-            // the way back.
+            // the way back or, with FlekDeck closed by then, still offered.
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: Self.homeDelay)
                 guard let self, self.phase == .installing, self.handoff == .asking else { return }
-                Self.goHome()
+                self.makeWay()
             }
         case .away:
             // Back in front, still this copy.
+            closing?.cancel()
+            closing = nil
+            giveBackBackgroundTime()
             isInstallStalled = true
         }
+    }
+
+    /// Goes to the Home Screen and closes this copy there, the apps in its
+    /// windows first, as swiping it away in the app switcher would: nothing of
+    /// it is then left for iOS to wait for. Coming back before that calls it
+    /// off.
+    private func makeWay() {
+        if UIApplication.shared.applicationState != .background {
+            Self.goHome()
+        }
+        guard replacesThisCopy else { return }
+        // iOS stops FlekDeck within seconds of leaving otherwise. The time
+        // itself keeps nothing waiting: iOS may replace an app that has some.
+        giveBackBackgroundTime()
+        backgroundTime = UIApplication.shared.beginBackgroundTask(withName: "FlekDeck Update") { [weak self] in
+            MainActor.assumeIsolated {
+                self?.giveBackBackgroundTime()
+            }
+        }
+        closing?.cancel()
+        closing = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.returnDelay)
+            if Self.isStillAway {
+                await Self.closeApps()
+            }
+            if Self.isStillAway {
+                NSLog("[LC] FlekDeck closes for its update")
+                exit(0)
+            }
+            // Not away after all. Called off, there is nothing left to do here.
+            guard !Task.isCancelled, let self else { return }
+            self.closing = nil
+            self.giveBackBackgroundTime()
+        }
+    }
+
+    /// For `closing` to ask of itself.
+    private static var isStillAway: Bool {
+        !Task.isCancelled && UIApplication.shared.applicationState == .background
+    }
+
+    /// Closes the apps in windows and waits for them to be gone. One that
+    /// doesn't go by itself is ended within three seconds
+    /// (-[AppSceneViewController terminate]).
+    private static func closeApps() async {
+        guard #available(iOS 16.0, *) else { return }
+        let windows = MultitaskDockManager.shared.apps.compactMap {
+            $0.view?._viewDelegate() as? DecoratedAppSceneViewController
+        }
+        windows.forEach { $0.closeWindow() }
+        for _ in 0..<35 where windows.contains(where: { $0.appSceneVC?.isAppRunning == true }) {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    private func giveBackBackgroundTime() {
+        guard backgroundTime != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTime)
+        backgroundTime = .invalid
     }
 
     /// Sends FlekDeck to the Home Screen, as the Home gesture would.
