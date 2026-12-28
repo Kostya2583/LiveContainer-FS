@@ -251,7 +251,6 @@
 				Assets.xcassets,
 				DefaultIcon.png,
 				Localizable.xcstrings,
-				Settings.bundle,
 			);
 			target = 17DCE99C2C7067EC00731D42 /* LiveContainer */;
 		};

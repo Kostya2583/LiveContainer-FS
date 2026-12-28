@@ -554,7 +554,10 @@ static BOOL isGuestLaunchAllowed(NSUserDefaults *sharedDefaults) {
 
 static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContainer, int argc, char *argv[]) {
     NSString *appError = nil;
-    if([[lcUserDefaults objectForKey:@"LCWaitForDebugger"] boolValue]) {
+    // Not LiveContainer's own key, LCWaitForDebugger: FlekDeck's page in the
+    // iPhone's Settings used to offer that switch to everybody. The page is gone,
+    // and a wait left on there could only be ended in Developer Mode.
+    if([[lcUserDefaults objectForKey:@"FlekWaitForDebugger"] boolValue]) {
         sleep(100);
     }
     if (!LCSharedUtils.certificatePassword && !isSideStore) {
