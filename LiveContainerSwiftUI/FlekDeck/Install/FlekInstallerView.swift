@@ -1659,17 +1659,26 @@ private struct FlekRowEntrance: ViewModifier {
 private struct FlekSourceSwipeGesture: ViewModifier {
     var isEnabled: Bool
     var onBegan: () -> Void
-    /// How far the finger has gone sideways since the swipe started.
+    /// How far the finger has gone sideways since the swipe started, towards
+    /// the trailing edge: right, or left where the language reads that way.
     var onChanged: (CGFloat) -> Void
     /// How far it went, and its speed, in points a second, as it lifted.
     var onEnded: (CGFloat, _ velocity: CGFloat) -> Void
 
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var drag = FlekSourceSwipeDrag()
+
+    /// A finger's movement is told in the screen's terms, and an offset is
+    /// given in the layout's, which a right-to-left language mirrors.
+    private var trailing: CGFloat { layoutDirection == .rightToLeft ? -1 : 1 }
 
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
-            content.gesture(FlekSourceSwipeRecognizer(isEnabled: isEnabled, onBegan: onBegan,
-                                                      onChanged: onChanged, onEnded: onEnded))
+            let trailing = trailing
+            content.gesture(FlekSourceSwipeRecognizer(
+                isEnabled: isEnabled, onBegan: onBegan,
+                onChanged: { onChanged($0 * trailing) },
+                onEnded: { onEnded($0 * trailing, $1 * trailing) }))
         } else {
             content.simultaneousGesture(dragGesture, including: isEnabled ? .all : .subviews)
         }
@@ -1698,7 +1707,7 @@ private struct FlekSourceSwipeGesture: ViewModifier {
                     }
                 }
                 drag.sample = (translation, value.time)
-                onChanged(translation)
+                onChanged(translation * trailing)
             }
             .onEnded { value in
                 defer { drag.isSideways = nil }
@@ -1709,8 +1718,8 @@ private struct FlekSourceSwipeGesture: ViewModifier {
                 // A flick too quick to be sampled shows in where SwiftUI expects
                 // the drag to have carried on to.
                 let carriedOn = value.predictedEndTranslation.width - value.translation.width
-                if abs(speed) < 450 && abs(carriedOn) > 120 { speed = carriedOn * 4 }
-                onEnded(value.translation.width - drag.origin, speed)
+                if !resting && abs(speed) < 450 && abs(carriedOn) > 120 { speed = carriedOn * 4 }
+                onEnded((value.translation.width - drag.origin) * trailing, speed * trailing)
             }
     }
 }
@@ -1754,13 +1763,18 @@ private struct FlekSourceSwipeRecognizer: UIGestureRecognizerRepresentable {
             // Measured from where it set off, so the page starts from where it
             // stood rather than jumping the distance it took to tell.
             context.coordinator.origin = translation
+            context.coordinator.movedAt = CACurrentMediaTime()
             onBegan()
             onChanged(0)
         case .changed:
+            context.coordinator.movedAt = CACurrentMediaTime()
             onChanged(translation - context.coordinator.origin)
         case .ended:
-            onEnded(translation - context.coordinator.origin,
-                    context.converter.velocity(in: .global)?.x ?? 0)
+            // A finger that came to rest before lifting has no speed left, but
+            // the recognizer still tells the one it last moved at.
+            let isResting = CACurrentMediaTime() - context.coordinator.movedAt > 0.08
+            let velocity = context.converter.velocity(in: .global)?.x ?? 0
+            onEnded(translation - context.coordinator.origin, isResting ? 0 : velocity)
         case .cancelled, .failed:
             onEnded(translation - context.coordinator.origin, 0)
         default:
@@ -1770,12 +1784,19 @@ private struct FlekSourceSwipeRecognizer: UIGestureRecognizerRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var origin: CGFloat = 0
+        /// When the finger last moved.
+        var movedAt: TimeInterval = 0
 
         /// Sideways only. A drag that sets off any other way fails the pan at
         /// once and is the list's alone.
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
-            let movement = pan.translation(in: pan.view)
+            var movement = pan.translation(in: pan.view)
+            // Counted from the distance it takes to begin: right at that
+            // distance there is none yet, only where the finger is heading.
+            if movement == .zero {
+                movement = pan.velocity(in: pan.view)
+            }
             return abs(movement.x) > abs(movement.y) * 1.2
         }
     }
