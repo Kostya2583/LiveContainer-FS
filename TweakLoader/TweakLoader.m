@@ -190,6 +190,56 @@ static void setUpPreparedGame(BOOL geodeOn) {
     }
 }
 
+// Geode's mods keep full paths in their JSON files, a setting's folder even
+// where it is the mod's own: Death Tracker's statistics, Texture Loader's
+// applied packs. The game's data folder keeps its name but not its place, which
+// is in FlekDeck's own Documents in Single Mode and under the app group's
+// Staging while the game runs in a window, so a mod first used in one of them
+// found nothing in the other. Before Geode reads the files, each path into this
+// data folder, wherever it was, is set to where it is now.
+static void updatePathsSavedByMods(void) {
+    NSString *home = NSHomeDirectory();
+    if (![home.stringByDeletingLastPathComponent hasSuffix:@"/Data/Application"]) {
+        // A folder the user picked, which doesn't move.
+        return;
+    }
+    NSString *place = [@"/Data/Application/" stringByAppendingString:home.lastPathComponent];
+    NSData *placeData = [place dataUsingEncoding:NSUTF8StringEncoding];
+    // From the start of a path to this folder's name, within one JSON string.
+    NSString *pattern = [NSString stringWithFormat:@"(?:/private)?/var/mobile/Containers/(?:(?!/var/mobile/)[^\"\\\\])*?%@(?=[/\"])",
+                         [NSRegularExpression escapedPatternForString:place]];
+    NSRegularExpression *savedPath = [NSRegularExpression regularExpressionWithPattern:pattern options:0 error:nil];
+    NSString *newPath = [NSRegularExpression escapedTemplateForString:home];
+
+    NSURL *mods = [NSURL fileURLWithPath:[home stringByAppendingPathComponent:@"Documents/save/geode/mods"]];
+    for (NSURL *file in [NSFileManager.defaultManager enumeratorAtURL:mods includingPropertiesForKeys:nil options:0 errorHandler:nil]) {
+        if (![file.pathExtension isEqualToString:@"json"]) {
+            continue;
+        }
+        @autoreleasepool {
+            NSData *data = [NSData dataWithContentsOfURL:file options:NSDataReadingMappedIfSafe error:nil];
+            // Most files have no such path, and some are megabytes long.
+            if (!data || [data rangeOfData:placeData options:0 range:NSMakeRange(0, data.length)].location == NSNotFound) {
+                continue;
+            }
+            NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+            if (!text) {
+                continue;
+            }
+            NSString *updated = [savedPath stringByReplacingMatchesInString:text options:0 range:NSMakeRange(0, text.length) withTemplate:newPath];
+            if ([updated isEqualToString:text]) {
+                continue;
+            }
+            NSError *error = nil;
+            if ([updated writeToURL:file atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
+                NSLog(@"[LC] Geode: updated the paths in %@/%@", file.URLByDeletingLastPathComponent.lastPathComponent, file.lastPathComponent);
+            } else {
+                NSLog(@"[LC] Geode: couldn't update the paths in %@: %@", file.lastPathComponent, error);
+            }
+        }
+    }
+}
+
 // Geode, Geometry Dash's mod loader, when FlekDeck runs it (FlekGeode.swift),
 // which keeps it in the game's data folder and signs it before each launch.
 // Loaded among the game's initializers, as Geode's own launcher loads it.
@@ -201,6 +251,7 @@ static NSString *loadGeodeIfOn(void) {
     if (![NSFileManager.defaultManager fileExistsAtPath:path]) {
         return @"lc.guestTweak.geodeMissing".loc;
     }
+    updatePathsSavedByMods();
     return loadTweakAtURL([NSURL fileURLWithPath:path]);
 }
 
