@@ -452,9 +452,9 @@ class LCAppModel: ObservableObject, Hashable {
                     LCUtils.appGroupUserDefault.set(freeScheme, forKey: "LCLaunchExtensionScheme")
                     LCUtils.appGroupUserDefault.set(self.appInfo.relativeBundlePath, forKey: "LCLaunchExtensionBundleID")
                     LCUtils.appGroupUserDefault.set(uiSelectedContainer?.folderName, forKey: "LCLaunchExtensionContainerName")
-                    if let urlStr {
-                        LCUtils.appGroupUserDefault.set(urlStr, forKey: "LCLaunchExtensionLaunchURL")
-                    }
+                    // Set even without a link: one left from an earlier launch would
+                    // open in this app otherwise.
+                    LCUtils.appGroupUserDefault.set(urlStr, forKey: "LCLaunchExtensionLaunchURL")
                     LCUtils.appGroupUserDefault.set(Date.now, forKey: "LCLaunchExtensionLaunchDate")
                     var launchURLComp = URLComponents()
                     launchURLComp.scheme = freeScheme

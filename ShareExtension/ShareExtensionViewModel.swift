@@ -547,9 +547,7 @@ final class ShareExtensionViewModel: ObservableObject {
 
         sharedDefaults?.set("flekdeck", forKey: "LCLaunchExtensionScheme")
         sharedDefaults?.set("builtinSideStore", forKey: "LCLaunchExtensionBundleID")
-        if let launchURLString {
-            sharedDefaults?.set(launchURLString, forKey: "LCLaunchExtensionLaunchURL")
-        }
+        sharedDefaults?.set(launchURLString, forKey: "LCLaunchExtensionLaunchURL")
         sharedDefaults?.set(Date(), forKey: "LCLaunchExtensionLaunchDate")
 
         guard var components = URLComponents(string: "flekdeck://livecontainer-launch") else {
@@ -604,9 +602,9 @@ final class ShareExtensionViewModel: ObservableObject {
             sharedDefaults?.set(schemeToLaunch, forKey: "LCLaunchExtensionScheme")
             sharedDefaults?.set(item.app.relativeBundlePath, forKey: "LCLaunchExtensionBundleID")
             sharedDefaults?.set(item.container.folderName, forKey: "LCLaunchExtensionContainerName")
-            if let launchURLString {
-                sharedDefaults?.set(launchURLString, forKey: "LCLaunchExtensionLaunchURL")
-            }
+            // Set even when there is nothing to open, so that a link left from an
+            // earlier launch isn't.
+            sharedDefaults?.set(launchURLString, forKey: "LCLaunchExtensionLaunchURL")
             sharedDefaults?.set(Date(), forKey: "LCLaunchExtensionLaunchDate")
         }
 
