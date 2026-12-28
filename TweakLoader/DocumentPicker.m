@@ -5,6 +5,7 @@
 #import "../LiveContainer/FoundationPrivate.h"
 
 BOOL fixFilePicker;
+static void (*originalSetHostIdentifier)(id self, SEL _cmd, NSString *hostIdentifier);
 
 // Whether Fix File Picker is on for this app, by the same rule as
 // -[LCAppInfo fixFilePickerNew]: the choice made in the app's settings, else on,
@@ -36,8 +37,12 @@ static void NSFMGuestHooksInit() {
         swizzle(NSURL.class, @selector(startAccessingSecurityScopedResource), @selector(hook_startAccessingSecurityScopedResource));
         swizzle(UIDocumentPickerViewController.class, @selector(setAllowsMultipleSelection:), @selector(hook_setAllowsMultipleSelection:));
     }
+    // Not swapped like the others, see hook_setHostIdentifier:. The original is kept
+    // with the fix off as well, because an app can still put the hook in place itself.
+    Method hostIdentifierSetter = class_getInstanceMethod(DOCConfiguration.class, @selector(setHostIdentifier:));
+    originalSetHostIdentifier = (void (*)(id, SEL, NSString *))method_getImplementation(hostIdentifierSetter);
     if (LCFixFilePickerEnabled(appInfo) || NSUserDefaults.isSideStore) {
-        swizzle(DOCConfiguration.class, @selector(setHostIdentifier:), @selector(hook_setHostIdentifier:));
+        method_setImplementation(hostIdentifierSetter, class_getMethodImplementation(DOCConfiguration.class, @selector(hook_setHostIdentifier:)));
     }
 
 }
@@ -155,8 +160,12 @@ static NSString *LCSignedApplicationIdentifier(void) {
 // ID the guest sees, which is not the app this process runs as, so picks that open a
 // file in place (folders, large files) fail and Done does nothing. Name the signed app
 // instead, or keep UIKit's name when the signature gives none.
+//
+// MeloNX finds this method by its name and swaps it with setHostIdentifier: by itself.
+// If the two were swapped here already, that would undo the fix. So the name has to
+// stay, and with the fix on both methods do the same, which leaves nothing to undo.
 - (void)hook_setHostIdentifier:(NSString *)hostIdentifier {
-    [self hook_setHostIdentifier:LCSignedApplicationIdentifier() ?: hostIdentifier];
+    originalSetHostIdentifier(self, @selector(setHostIdentifier:), LCSignedApplicationIdentifier() ?: hostIdentifier);
 }
 
 @end
