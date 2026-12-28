@@ -894,6 +894,12 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         // CFPreferences would have got round to writing its changes out.
         NUDGuestFlushOnTerminationInit();
     }
+    // iOS silences an app that is left unless it asked to play in the background,
+    // and takes every guest for one that did — see LCAudioAway.m. The host says when
+    // that is, and in single mode, where there is none, the app's own notifications.
+    if(!isSideStore) {
+        LCAudioAwayInit(isLiveProcess ? dataUUID : nil);
+    }
     // Background downloads inside LiveProcess get our app group forced onto
     // their session configuration, which is what makes them complete.
     if(isLiveProcess) {

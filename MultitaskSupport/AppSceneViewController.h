@@ -74,6 +74,9 @@ API_AVAILABLE(ios(16.0))
 @property(nonatomic) CGFloat scaleRatio;
 /// Volume control for this window's guest.
 @property(nonatomic, readonly) LCGuestVolume *audio;
+/// Whether the window is out of sight with FlekDeck in front: behind the home screen
+/// or another window. The dock says so. Most apps are silent then, as on iOS.
+@property(nonatomic) BOOL isPutAway;
 @property(nonatomic) UIView* contentView;
 @property(nonatomic) _UIScenePresenter *presenter;
 @property(nonatomic) UIMutableApplicationSceneSettings *settings;

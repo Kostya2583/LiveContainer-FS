@@ -209,6 +209,7 @@ class AppInfoProvider {
         didSet {
             floatWindowLeavingStage(oldValue)
             updatePiPArming()
+            scheduleAwayCheck()
             endEditingOffStage()
             // Another app in front may have more of its own side bar, or less.
             if frontmostAppUUID != oldValue { refreshSideColumnRoom() }
@@ -219,6 +220,7 @@ class AppInfoProvider {
         didSet {
             if isHomeState { floatWindowLeavingStage(frontmostAppUUID) }
             updatePiPArming()
+            scheduleAwayCheck()
             endEditingOffStage()
             quickSwitchHomeStateChanged()
             // The light's bubble is about the home screen's pill.
@@ -308,6 +310,7 @@ class AppInfoProvider {
             if splitPair != nil, splitSuspended != nil { dissolveSuspendedSplit() }
             // The app under the side column may be another one now.
             if splitPair != oldValue { refreshSideColumnRoom() }
+            scheduleAwayCheck()
             endEditingOffStage()
         }
     }
@@ -334,6 +337,8 @@ class AppInfoProvider {
     /// A check of the split's windows is queued: a burst of visibility changes
     /// makes one.
     var splitCheckQueued = false
+    /// The same for the check of which apps are in view (see `scheduleAwayCheck`).
+    private var awayCheckQueued = false
     /// The apps to choose from, on a side of the screen with no app.
     var splitPicker: UIHostingController<AnyView>?
     let splitPickerModel = SplitPickerModel()
@@ -3754,6 +3759,30 @@ class AppInfoProvider {
     /// window in front has anything in it to float.
     @objc public func refreshPiPArming() {
         updatePiPArming()
+    }
+
+    /// Tells each app whether it is out of sight, behind the home screen or another
+    /// window. Most are silent there, as on iOS (see LCAudioAway.m).
+    ///
+    /// Queued, and once for a burst of changes: going from one app to another writes
+    /// what is in front and the home state one after the other, and what holds in
+    /// between would cut the sound of an app that never left.
+    ///
+    /// The switcher takes nothing out of view here. The app it was opened over is
+    /// still heard under it, as on iOS, until the user goes somewhere else.
+    private func scheduleAwayCheck() {
+        guard !awayCheckQueued else { return }
+        awayCheckQueued = true
+        DispatchQueue.main.async {
+            self.awayCheckQueued = false
+            let pairOnScreen = self.isSplitShowing ? self.splitPair : nil
+            for app in self.apps where !app.isInternalPage {
+                guard let window = app.view?._viewDelegate() as? DecoratedAppSceneViewController,
+                      let scene = window.appSceneVC else { continue }
+                let isInFront = app.appUUID == self.frontmostAppUUID || pairOnScreen?.contains(app.appUUID) == true
+                scene.isPutAway = self.isHomeState || !isInFront
+            }
+        }
     }
 
     private func passURLSchemeToView(_ view: UIView) {
@@ -11472,6 +11501,8 @@ extension MultitaskDockManager {
     /// Faded as the windows go, but at once if none of them is left on the
     /// screen: faded after them, it stood there alone for as long as the fade.
     func syncSplitChrome() {
+        // Two side by side are both heard, and parted by a turn or a fold only one.
+        scheduleAwayCheck()
         let members = splitPair?.members ?? apps.map(\.appUUID)
         let windowsShown = members.contains { uuid in
             splitWindow(of: uuid).map { !$0.isHidden && $0.alpha > 0.1 } ?? false

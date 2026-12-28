@@ -486,6 +486,9 @@ static void LCRecoverLegacyStagedCopies(NSURL *appGroupLC, NSURL *docURL) {
 @property bool isNativeWindow;
 @property NSUUID* identifier;
 @property bool stagedToAppGroup;
+// Whether the scene this window is in has gone to the background. Noted as it
+// happens: asked on the way back, a scene still says it is there.
+@property(nonatomic) BOOL isHostLeft;
 // Identifies this window's staging of its container; see LCStagedContainerOwners.
 @property NSUUID *stagingOwner;
 @end
@@ -565,6 +568,7 @@ static UIDeviceOrientation LCDeviceOrientationForInterface(UIInterfaceOrientatio
     self.scaleRatio = 1.0;
     self.isAppTerminationCleanUpCalled = false;
     self.isNativeWindow = [NSUserDefaults.lcSharedDefaults integerForKey:@"LCMultitaskMode" ] == 1;
+    [self beginTellingGuestWhereItIs];
     
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -1375,13 +1379,61 @@ static UIDeviceOrientation LCDeviceOrientationForInterface(UIInterfaceOrientatio
     }
 }
 
-// Created on first use rather than at init: a window that is never touched
-// never registers a notification token, and most never are.
 - (LCGuestVolume *)audio {
     if(!_audio) {
         _audio = [[LCGuestVolume alloc] initWithDataUUID:self.dataUUID];
     }
     return _audio;
+}
+
+// Where this window is decides whether its app may be heard, which only the guest
+// can act on (LCAudioAway). The dock knows what is in front, and FlekDeck's own scene
+// says when all of it is left.
+
+- (void)beginTellingGuestWhereItIs {
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserver:self selector:@selector(hostSceneDidEnterBackground:) name:UISceneDidEnterBackgroundNotification object:nil];
+    [center addObserver:self selector:@selector(hostSceneWillEnterForeground:) name:UISceneWillEnterForegroundNotification object:nil];
+    [self tellGuestWhereItIs];
+}
+
+- (void)hostSceneDidEnterBackground:(NSNotification *)note {
+    // On an iPad FlekDeck can have more than one.
+    if(note.object != self.view.window.windowScene) return;
+    _isHostLeft = YES;
+    [self tellGuestWhereItIs];
+}
+
+- (void)hostSceneWillEnterForeground:(NSNotification *)note {
+    // Taken from any scene by a window that is in none: a guest wrongly heard is a
+    // nuisance, one wrongly silent looks broken.
+    UIWindowScene *scene = self.view.window.windowScene;
+    if(scene && note.object != scene) return;
+    _isHostLeft = NO;
+    [self tellGuestWhereItIs];
+}
+
+- (void)setIsPutAway:(BOOL)isPutAway {
+    _isPutAway = isPutAway;
+    [self tellGuestWhereItIs];
+}
+
+- (void)setIsHostReturning:(BOOL)isHostReturning {
+    _isHostReturning = isHostReturning;
+    // As good as back: the float may end before FlekDeck gets there, and the guest
+    // would fall silent for that moment.
+    if(isHostReturning) _isHostLeft = NO;
+}
+
+- (void)tellGuestWhereItIs {
+    if(self.isAppTerminationCleanUpCalled) return;
+    if(_isHeldInFront) {
+        self.audio.presence = LCGuestPresenceFront;
+    } else if(_isHostLeft) {
+        self.audio.presence = LCGuestPresenceLeft;
+    } else {
+        self.audio.presence = _isPutAway ? LCGuestPresencePutAway : LCGuestPresenceFront;
+    }
 }
 
 /// Whether FlekDeck is in the background and not on its way out of it.
@@ -1392,6 +1444,7 @@ static UIDeviceOrientation LCDeviceOrientationForInterface(UIInterfaceOrientatio
 
 - (void)setBackgroundNotificationEnabled:(bool)enabled {
     _isHeldInFront = !enabled;
+    [self tellGuestWhereItIs];
     if(self.usesHostingControllerAPI) {
         /// Issue with new API: FBSSceneObserver takes priority over to send UIApplicationWillResignActiveNotification regressed #942,
         /// so here we make it foreground (UIApplicationDidBecomeActiveNotification) again.
