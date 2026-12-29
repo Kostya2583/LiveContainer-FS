@@ -179,8 +179,6 @@ static UIInterfaceOrientation LCWindowOrientation(UIView *view, UIMutableApplica
     /// The window was to be re-framed while it flew into its icon, and was left
     /// where it stood instead; it is caught up once it has landed, out of sight.
     BOOL _geometryHeldInFlight;
-    /// Set for the length of `-refreshPaneLayout`.
-    BOOL _paneChangeInProgress;
 }
 - (instancetype)initWindowName:(NSString*)windowName bundleId:(NSString*)bundleId dataUUID:(NSString*)dataUUID rootVC:(UIViewController*)rootVC {
     self = [super initWithNibName:nil bundle:nil];
@@ -815,9 +813,10 @@ static UIInterfaceOrientation LCWindowOrientation(UIView *view, UIMutableApplica
 }
 
 - (void)refreshPaneLayout {
-    _paneChangeInProgress = YES;
+    // Before the window is framed, and for what follows it: the picture inside is
+    // resized a moment later by AppSceneViewController, which asks the lock itself.
+    [LCRotationLock noteResize];
     [self applyMaximizedLayout];
-    _paneChangeInProgress = NO;
 }
 
 - (BOOL)awaitingFirstLayout {
@@ -871,11 +870,9 @@ static UIInterfaceOrientation LCWindowOrientation(UIView *view, UIMutableApplica
     // Gated on having a settled orientation so a guest opened while the phone is
     // already flat still gets its initial layout; only re-derivation is blocked.
     //
-    // Except for a change of page (see -refreshPaneLayout). The guest keeps the
-    // orientation it is locked to; only the space it is given changes, and an
-    // iPhone Duo opened out is often lying flat when that happens.
-    if(LCRotationIsLocked() && !_paneChangeInProgress
-       && _lockedGuestOrientation != UIInterfaceOrientationUnknown) return;
+    // A change of size is let through by the lock itself: an iPhone Duo opened out,
+    // or its two sides given to two apps, is often lying flat when that happens.
+    if(LCRotationIsLocked() && _lockedGuestOrientation != UIInterfaceOrientationUnknown) return;
     // Nor while the window flies into its icon. The flight was aimed from where
     // the window stood as it set off, and a window moved under it lands off its
     // icon by as much as it moved. That is what the bar sliding away on the way
@@ -941,6 +938,10 @@ static UIInterfaceOrientation LCWindowOrientation(UIView *view, UIMutableApplica
         safeAreaInsets.left   = MAX(safeAreaInsets.left   - barInsets.left,   0);
         safeAreaInsets.bottom = MAX(safeAreaInsets.bottom - barInsets.bottom, 0);
         safeAreaInsets.right  = MAX(safeAreaInsets.right  - barInsets.right,  0);
+        // Beside another app there is a handle under this one, which the guest keeps
+        // clear of as it would of a home indicator. Over a bar along the bottom that
+        // is not the window's inset any more: the bar has just taken all of it.
+        safeAreaInsets.bottom = MAX(safeAreaInsets.bottom, [MultitaskDockManager.shared splitHandleRoomForAppUUID:self.dataUUID]);
         settings.peripheryInsets = safeAreaInsets;
         safeAreaInsets = UIEdgeInsetsZero;
     } else if(bottomWindowBar) {

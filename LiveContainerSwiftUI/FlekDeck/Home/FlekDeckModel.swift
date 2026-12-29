@@ -13,7 +13,7 @@ enum FlekDeckKeys {
     static let wallpaperName = "FlekWallpaperName"   // bundled wallpaper asset name
     static let wallpaperPhoto = "FlekWallpaperPhoto" // file name of a user-picked photo wallpaper
     static let homeLayout = "FlekHomeLayout"         // "grid" | "list"
-    static let homeBarPosition = "FlekHomeBarPosition" // "bottom" | "side" — iPhone Duo only
+    static let homeBarPosition = "FlekHomeBarPosition" // "bottom" | "side", the default — iPhone Duo only
     static let launchedApps = "FlekLaunchedApps"     // bundle paths that have been opened at least once
     static let homeScreenOrder = "FlekHomeScreenOrder" // ordered IDs of all home screen items (default apps + installed)
     static let homeScreenPageSizes = "FlekHomeScreenPageSizes" // per-page item counts for custom page layouts
@@ -35,6 +35,16 @@ enum FlekHomeLayout: String {
 enum FlekHomeBarPosition: String {
     case bottom
     case side
+
+    /// Where they stand until a choice is made: beside the status bar. Only the
+    /// iPhone Duo has that column, so on any other device this changes nothing.
+    static let standard = FlekHomeBarPosition.side
+
+    /// The one chosen, or the standard one while none has been.
+    static var current: FlekHomeBarPosition {
+        LCUtils.appGroupUserDefault.string(forKey: FlekDeckKeys.homeBarPosition)
+            .flatMap(FlekHomeBarPosition.init(rawValue:)) ?? .standard
+    }
 }
 
 /// How FlekDeck draws its own glass, chosen on the Personalization page: Liquid

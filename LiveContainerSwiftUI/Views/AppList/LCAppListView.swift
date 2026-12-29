@@ -157,7 +157,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     @State private var installerPreselectRepoURL: String?
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) var darkModeIcon = false
     @AppStorage(FlekDeckKeys.homeLayout, store: LCUtils.appGroupUserDefault) var homeLayout: String = FlekHomeLayout.grid.rawValue
-    @AppStorage(FlekDeckKeys.homeBarPosition, store: LCUtils.appGroupUserDefault) var homeBarPosition: String = FlekHomeBarPosition.bottom.rawValue
+    @AppStorage(FlekDeckKeys.homeBarPosition, store: LCUtils.appGroupUserDefault) var homeBarPosition: String = FlekHomeBarPosition.standard.rawValue
     @AppStorage(FlekDeckKeys.glassStyle, store: LCUtils.appGroupUserDefault) var glassStyle: FlekGlassStyle = .liquid
     /// The edge an iPhone Duo's status bar runs down; nil wherever there is none.
     @State private var verticalBarEdge: HorizontalEdge?

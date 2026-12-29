@@ -68,6 +68,8 @@ struct FlekInstallerView: View {
     @State private var switchCount = 0
     @State private var switcherBarVisible = true
     @State private var barIsLandscape = false
+    /// Whether the page is beside another app, with its split handle under it.
+    @State private var splitHandleBelow = false
     /// Bumped to (re)center the selected repo in the pill after the sources
     /// sheet is dismissed, so the shift animation plays once it's visible.
     @State private var pillRecenterNonce = 0
@@ -108,6 +110,9 @@ struct FlekInstallerView: View {
     /// used to be here pushed the buttons off the bottom of the screen.
     private var bottomBarInset: CGFloat {
         if barOccupiesBottom { return 12 }
+        // Beside another app that inset is the page's split handle's, which takes the
+        // touches there: the controls stop above it.
+        if splitHandleBelow { return 0 }
         // Where there is a home-indicator inset, sink into it and leave a 2pt margin.
         // Where there isn't one there is nothing to sink into, so add a margin instead
         // of letting the controls sit flush against the screen edge.
@@ -247,6 +252,12 @@ struct FlekInstallerView: View {
         .onReceive(NotificationCenter.default.publisher(for: .multitaskBarVisibilityChanged)) { _ in
             // Animate the bottom bar / blur shift in sync with the switcher bar's
             // slide (same easing + duration) instead of snapping.
+            withAnimation(.easeInOut(duration: 0.2)) {
+                updateSwitcherBarState()
+            }
+        }
+        // Put beside another app, or given the whole screen back.
+        .onReceive(NotificationCenter.default.publisher(for: .multitaskPageFrameChanged)) { _ in
             withAnimation(.easeInOut(duration: 0.2)) {
                 updateSwitcherBarState()
             }
@@ -1538,6 +1549,7 @@ struct FlekInstallerView: View {
             // keeps the safe default (true → 12pt padding) during setup.
             guard mgr.isVisible else { return }
             switcherBarVisible = mgr.isSwitcherBarVisible
+            splitHandleBelow = mgr.splitHandleRoom(forAppUUID: "internal-installer") > 0
         }
     }
 

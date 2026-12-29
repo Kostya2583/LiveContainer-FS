@@ -25,6 +25,9 @@ extension NSNotification.Name {
     /// Posted when Personalization's Bar Position changes, so a bar up over an app
     /// moves into or out of the side column at once.
     static let multitaskBarPositionChanged = NSNotification.Name("MultitaskBarPositionChanged")
+    /// Posted when a built-in page has been given one side of the screen, or all of
+    /// it back, for a page that places its own controls along the bottom.
+    static let multitaskPageFrameChanged = NSNotification.Name("MultitaskPageFrameChanged")
     /// Posted by a guest window once its app is drawing its own content, which is
     /// the cue to drop the launch screen the window opened with. Object is the
     /// window's view. Name is duplicated as a literal in
@@ -459,6 +462,10 @@ class AppInfoProvider {
     /// own placement only as recent as the last time it was up.
     @Published private(set) var isSwitcherSideColumn = false
     @Published private(set) var isSwitcherSideColumnOnLeft = false
+    /// The app's own appearance, which the controls standing in the side column
+    /// take. The views they are drawn in are held dark, so it is read from the
+    /// app's window and handed to them (`barControlScheme`).
+    @Published private(set) var pageColorScheme: ColorScheme = .light
     /// Where each guest's own side bar sits, by its window's data UUID: its tab
     /// bar and its other items, which an iPhone Duo stands in the column the side
     /// column stands in. Told by the guest itself — see LCGuestSideBar.m.
@@ -952,7 +959,12 @@ class AppInfoProvider {
         if reserved, Self.sideColumnEdge(for: keyWindow?.traitCollection) == nil,
            pageReachesEdge(controller, barLayoutEdge) {
             switch barLayoutEdge {
-            case .bottom: reserve.bottom = max(barFlatRegion - insets.bottom, 0)
+            case .bottom:
+                // And beside another app, for the page's handle, which stands on
+                // top of the bar.
+                let handle = internalPageControllers.first { $0.value === controller }
+                    .map { splitHandleRoom(forAppUUID: $0.key) } ?? 0
+                reserve.bottom = max(barFlatRegion + handle - insets.bottom, 0)
             case .top:    reserve.top    = max(barFlatRegion - insets.top, 0)
             case .right:  reserve.right  = max(barFlatRegion - insets.right, 0)
             case .left:   reserve.left   = max(barFlatRegion - insets.left, 0)
@@ -1408,9 +1420,7 @@ class AppInfoProvider {
     /// the same width, with its buttons upright and nothing turned. Folded and
     /// unfolded alike, but only while the system is showing a vertical bar at all.
     private static func sideColumnEdge(for traits: UITraitCollection?) -> ScreenEdge? {
-        guard FlekDeviceModel.isDuo,
-              LCUtils.appGroupUserDefault.string(forKey: FlekDeckKeys.homeBarPosition)
-                == FlekHomeBarPosition.side.rawValue,
+        guard FlekDeviceModel.isDuo, FlekHomeBarPosition.current == .side,
               let traits else { return nil }
         guard #available(iOS 27.1, *) else { return nil }
         // The bar's edge follows the layout direction; the window's sides do not.
@@ -1428,8 +1438,17 @@ class AppInfoProvider {
         sideColumnEdge(for: traits) != nil
     }
 
+    /// Re-reads the app's own appearance for the side column's controls: as they
+    /// are about to show, and when it changes under them.
+    private func refreshPageColorScheme() {
+        guard let style = keyWindow?.traitCollection.userInterfaceStyle else { return }
+        let scheme: ColorScheme = style == .dark ? .dark : .light
+        if pageColorScheme != scheme { pageColorScheme = scheme }
+    }
+
     /// Re-reads the side column for the switcher's controls.
     private func refreshSwitcherSideColumn() {
+        refreshPageColorScheme()
         let column = Self.sideColumnEdge(for: keyWindow?.traitCollection)
         let inColumn = column != nil
         let onLeft = column == .left
@@ -1943,6 +1962,11 @@ class AppInfoProvider {
             guard let button = self.navAssistButton, !self.isNavAssistDragging else { return }
             self.placeNavAssist(button, in: bounds, stashed: self.isNavAssistStashed, animated: false)
         }
+        // On the next turn of the run loop: this window can hear of it before the
+        // app's own, which is the one that is read.
+        root.onAppearanceChange = { [weak self] in
+            DispatchQueue.main.async { self?.refreshPageColorScheme() }
+        }
         window.rootViewController = root
         window.isHidden = false
 
@@ -2153,6 +2177,7 @@ class AppInfoProvider {
     private func updateDockFrame(animated: Bool = true) {
         guard let hostingController = hostingController, isSwitcherBarVisible else { return }
         refreshSplitLight()
+        refreshPageColorScheme()
 
         // Pick up the current design as the bar (re)lays out — never mid-toggle.
         captureBarDesign()
@@ -4771,7 +4796,11 @@ class AppInfoProvider {
         // so the overlay's toggle reflects the current state — the user may have
         // switched between the bar and the floating button in-app since it was
         // last changed here.
-        setPrefersFloatingButton(!isSwitcherBarVisible)
+        //
+        // Not where the side column has only stepped aside for the app's own side
+        // bar: nobody chose the floating button standing in for it, and saved as
+        // the choice it kept the column from ever coming back.
+        if !sideColumnStepsAside { setPrefersFloatingButton(!isSwitcherBarVisible) }
         isAppSwitcherOpen = true
         isOpeningAppSwitcher = false
         // The portrait lock was applied in `showAppSwitcher` before we waited for the
@@ -5328,6 +5357,15 @@ final class MultitaskOverlayRootViewController: UIViewController {
     var onHostRotationBegan: (() -> Void)?
     var onHostRotationEnded: (() -> Void)?
 
+    /// Called when the device turns light or dark.
+    var onAppearanceChange: (() -> Void)?
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+        onAppearanceChange?()
+    }
+
     /// The bottom edge's first swipe is FlekDeck's, and iOS goes home on a second
     /// one. iOS takes that from a single window, the topmost that drives the
     /// system's appearance, and once this window is up it is that one, over an app
@@ -5645,6 +5683,7 @@ struct SwitcherBarContentView: View {
             }
             .accessibilityLabel("lc.flek.multitask.home".loc)
         }
+        .environment(\.barControlScheme, dockManager.pageColorScheme)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -6789,6 +6828,7 @@ struct AppSwitcherOverlay: View {
             .accessibilityLabel("lc.flek.multitask.home".loc)
             .modifier(ChinControlEntrance(shown: isPresented, index: 2, from: 0))
         }
+        .environment(\.barControlScheme, dockManager.pageColorScheme)
         // Where the bar's column stands: centred on the status bar's, its foot as
         // far from the bottom of the display as the home screen's. Measured from the
         // display's edges, not the safe area's, which the status bar's strip is not
@@ -8518,24 +8558,31 @@ private extension View {
 
 /// Whether the multitask controls take iOS's own look rather than FlekDeck's:
 /// the system's Liquid Glass, which takes its tone from what is behind it and
-/// answers a touch itself, with glyphs in the label colour of the app's own
-/// appearance. Only on the iPhone Duo, where they stand in the status bar's
-/// column beside iOS's own buttons, and only while Liquid Glass is in use: the
-/// frosted style keeps FlekDeck's look.
+/// answers a touch itself, with glyphs in the label colour of the appearance it
+/// is seen in (`barControlScheme`). Only on the iPhone Duo, where they stand in
+/// the status bar's column beside iOS's own buttons, and only while Liquid Glass
+/// is in use: the frosted style keeps FlekDeck's look.
 private enum BarControlLook {
     static var isNative: Bool {
         guard #available(iOS 26.0, *), FlekDeviceModel.isDuo, SharedModel.isLiquidGlassEnabled else { return false }
         let style = LCUtils.appGroupUserDefault.string(forKey: FlekDeckKeys.glassStyle)
         return (style.flatMap(FlekGlassStyle.init(rawValue:)) ?? .liquid) == .liquid
     }
+}
 
-    /// The app's own appearance. The bar is held dark for FlekDeck's look, which
-    /// would keep iOS's glass and the glyphs on it dark over a light page.
-    @available(iOS 16.0, *)
-    static var colorScheme: ColorScheme {
-        let style = MultitaskDockManager.shared.keyWindow?.traitCollection.userInterfaceStyle
-            ?? UIScreen.main.traitCollection.userInterfaceStyle
-        return style == .dark ? .dark : .light
+/// The appearance iOS's glass, and the glyphs on it, are seen in where the
+/// multitask controls wear them. Dark unless told otherwise: along an edge, and on
+/// the switcher's chin, the controls stand on a black strip whatever the app looks
+/// like, and light glass left black glyphs on it. The side column has the app
+/// itself behind it, and says so (`MultitaskDockManager.pageColorScheme`).
+private struct BarControlSchemeKey: EnvironmentKey {
+    static let defaultValue: ColorScheme = .dark
+}
+
+private extension EnvironmentValues {
+    var barControlScheme: ColorScheme {
+        get { self[BarControlSchemeKey.self] }
+        set { self[BarControlSchemeKey.self] = newValue }
     }
 }
 
@@ -8551,19 +8598,20 @@ private extension Color {
 private struct StableBarGlass: ViewModifier {
     let capsule: Bool
     @AppStorage(FlekDeckKeys.glassStyle, store: LCUtils.appGroupUserDefault) private var glassStyle: FlekGlassStyle = .liquid
+    @Environment(\.barControlScheme) private var scheme
 
     // AnyView for the reason `DockPillBackground.body` gives: `glassEffect` is an
     // iOS 26 type, and an opaque Body would carry it to older runtimes.
     func body(content: Content) -> AnyView {
         if #available(iOS 26.0, *), BarControlLook.isNative {
             // iOS's own glass, as on the buttons beside it in the iPhone Duo's
-            // status bar column, seen in the app's appearance rather than the
-            // bar's: it goes light over a light page and dark over a dark one, and
-            // answers a touch itself.
+            // status bar column. There it is seen in the app's appearance, light
+            // over a light page and dark over a dark one, and on the black strip
+            // always dark. It answers a touch itself.
             let glass = capsule
                 ? AnyView(content.glassEffect(.regular.interactive(), in: .capsule))
                 : AnyView(content.glassEffect(.regular.interactive(), in: .circle))
-            return AnyView(glass.environment(\.colorScheme, BarControlLook.colorScheme))
+            return AnyView(glass.environment(\.colorScheme, scheme))
         }
         if #available(iOS 26.0, *), SharedModel.isLiquidGlassEnabled, glassStyle == .liquid {
             return AnyView(content.background {
@@ -11468,6 +11516,7 @@ extension MultitaskDockManager {
                 if let controller = self.internalPageControllers[uuid] {
                     self.applyBarInset(to: controller, reserved: self.isVisible && self.isSwitcherBarVisible)
                 }
+                NotificationCenter.default.post(name: .multitaskPageFrameChanged, object: nil)
             } else if let vc = view._viewDelegate() as? DecoratedAppSceneViewController {
                 vc.refreshPaneLayout()
             }
@@ -11660,6 +11709,22 @@ extension MultitaskDockManager {
 
     // MARK: The handles
 
+    /// How tall a handle is: the home indicator's band, or, on top of a bar that
+    /// has that band to itself, about what iOS gives an indicator.
+    private var splitHandleHeight: CGFloat {
+        max(windowHostingView.window?.safeAreaInsets.bottom ?? 0, 20)
+    }
+
+    /// What `uuid`'s app keeps clear along its bottom for the handle under it, as
+    /// any app does for iOS's home indicator. The handle draws and takes touches
+    /// there, and an app handed no such room laid its tab bar out underneath, where
+    /// a tap on the middle tab put the app away. None for an app on its own, or
+    /// with the floating button, when there are no handles.
+    @objc public func splitHandleRoom(forAppUUID uuid: String) -> CGFloat {
+        guard !usesFloatingButton, framedSplitPair?.side(of: uuid) != nil else { return 0 }
+        return splitHandleHeight
+    }
+
     /// A handle under each app, where its home indicator would be on a Duo of its
     /// own. iOS's own indicator, in the middle of the screen, still goes to the
     /// iPhone's home screen; these act on their own side.
@@ -11692,7 +11757,7 @@ extension MultitaskDockManager {
                 splitHandles[side] = handle
             }
             let content = splitContentFrame(side)
-            let height = max(windowHostingView.window?.safeAreaInsets.bottom ?? 0, 20)
+            let height = splitHandleHeight
             let width: CGFloat = 160
             let frame = CGRect(x: content.midX - width / 2, y: content.maxY - height,
                                width: width, height: height)

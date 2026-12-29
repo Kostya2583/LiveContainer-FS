@@ -25,7 +25,7 @@ struct FlekPersonalizationView: View {
     @AppStorage(FlekDeckKeys.homeLayout, store: LCUtils.appGroupUserDefault)
     private var homeLayout: String = FlekHomeLayout.grid.rawValue
     @AppStorage(FlekDeckKeys.homeBarPosition, store: LCUtils.appGroupUserDefault)
-    private var homeBarPosition: String = FlekHomeBarPosition.bottom.rawValue
+    private var homeBarPosition: String = FlekHomeBarPosition.standard.rawValue
 
     @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) private var dynamicColors = true
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) private var darkModeIcon = false
